@@ -1,0 +1,750 @@
+
+
+
+
+
+SECURESENSE: INTELLIGENT THREAT DETECTION SYSTEM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+MUHAMMAD FAIQ SYAHMI BIN MAYUDIN
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+UNIVERSITI TEKNIKAL MALAYSIA MELAKA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SECURESENSE: INTELLIGENT THREAT DETECTION SYSTEM
+
+	
+
+
+
+
+
+
+
+MUHAMMAD FAIQ SYAHMI BIN MAYUDIN
+
+
+
+
+
+
+
+
+
+
+This report is submitted in partial fulfillment of the requirements for the 
+Bachelor of [Computer Science (Software Development)] with Honours.
+
+
+
+
+
+
+
+
+
+
+FACULTY OF INFORMATION AND COMMUNICATION TECHNOLOGY UNIVERSITI TEKNIKAL MALAYSIA MELAKA
+2025
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DEDICATION
+
+This final year project report on SecureSense is dedicated to my family and friends. Their unwavering support and encouragement have been invaluable throughout this journey. I deeply appreciate their belief in me and the strength it has given me to pursue this project.
+
+I would also like to extend my heartfelt gratitude to my supervisor and lecturers for their guidance and expert knowledge. Their mentorship has been instrumental in shaping this project and enhancing my learning experience.
+
+Furthermore, this project is dedicated to all individuals who seek greater personal safety and peace of mind in their daily lives. Their needs for sustainable and efficient safety solutions have inspired the creation of the SecureSense system. It is my sincere hope that SecureSense will not only provide convenience but also contribute to improving personal security and empowering users to feel safer in their environments.
+
+Thank you to everyone who has inspired and supported the development of the SecureSense project.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ACKNOWLEDGEMENTS
+
+
+
+I am immensely grateful for the unwavering support I have received throughout the development of the SecureSense application. The invaluable assistance from numerous individuals has been crucial in making this enriching and challenging project a success.
+
+      First and foremost, I extend my heartfelt thanks to my supervisor, Ts. Muhammad Faheem Bin Mohd Ezani. His steadfast support, expertise, and guidance have been indispensable at every stage of this project. His insightful feedback and encouragement have not only helped me navigate technical challenges but have also driven me to achieve excellence in all aspects of the SecureSense application.
+      I am deeply thankful for the continuous support and patience of my friends and family. Your belief in my vision for SecureSense has been a constant source of inspiration. Your encouragement and understanding during late nights and difficult moments have enabled me to stay focused on creating an application that enhances campus mobility and promotes sustainable transportation.
+      I also appreciate the online communities and forums where I found valuable advice and solutions. The implementation of essential features such as real-time monitoring, location tracking, and maintenance reporting within SecureSense was greatly influenced by the collective knowledge and insights of fellow developers and tech enthusiasts. Your contributions have significantly improved the functionality and usability of the application.
+      Special thanks go to the volunteers who participated in testing the SecureSense application during its development phase. Your feedback and suggestions have been vital in refining the app's features and ensuring it effectively meets user needs.
+      Finally, I recognize the contribution of external technologies and APIs that have seamlessly integrated with SecureSense, enhancing its capabilities and ensuring a robust user experience. To everyone who believed in the potential of SecureSense and supported me on this transformative journey, thank you for making this project possible and meaningful.
+
+
+
+
+
+ABSTRACT
+
+
+
+
+      SecureSense is a personal safety application designed to enhance user security by integrating real-time location tracking AI-based anomaly detection, and localized public crime data. The app addresses gaps in existing safety solutions by providing proactive alerts, geofencing, and emergency communication features within a user-friendly interface. The development follows Agile methodology, starting with requirement analysis and planning, followed by iterative design and development, and concluding with comprehensive testing. Testing includes Black Box Testing and User Acceptance Testing (UAT), involving feedback from users to ensure usability and reliability. The results demonstrate that SecureSense offers effective personal safety support, with high user satisfaction and dependable performance, as detailed in the final project report.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ABSTRAK
+
+
+
+
+      SecureSense adalah aplikasi keselamatan peribadi yang direka untuk meningkatkan keselamatan pengguna melalui penjejakan lokasi masa nyata, pengesanan anomali berasaskan AI dan penggunaan data jenayah awam tempatan. Aplikasi ini mengisi kekurangan dalam penyelesaian keselamatan sedia ada dengan menyediakan amaran proaktif, geofencing, dan ciri komunikasi kecemasan dalam antara muka yang mesra pengguna. Pembangunan mengikuti metodologi Agile, bermula dengan analisis keperluan dan perancangan, diikuti dengan reka bentuk dan pembangunan secara iteratif, dan diakhiri dengan ujian menyeluruh. Ujian melibatkan Ujian Kotak Hitam dan Ujian Penerimaan Pengguna (UAT), dengan maklum balas daripada pengguna untuk memastikan kebolehgunaan dan kebolehpercayaan. Keputusan menunjukkan SecureSense memberikan sokongan keselamatan peribadi yang berkesan dengan tahap kepuasan pengguna yang tinggi dan prestasi yang boleh dipercayai, seperti yang diterangkan dalam laporan projek akhir.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+TABLE OF CONTENTS
+
+
+
+PAGE
+DECLARATION	II
+DEDICATION	III
+ACKNOWLEDGEMENTS	IV
+ABSTRACT	V
+ABSTRAK	VI
+TABLE OF CONTENTS	VII
+LIST OF TABLES	X
+LIST OF FIGURES	XI
+LIST OF ABBREVIATIONS	XII
+LIST OF ATTACHMENTS	XIII
+CHAPTER 1: INTRODUCTION	1
+1.1	Introduction	1
+1.2	Problem Statements	1
+1.3	Objectives	1
+1.4	Scope	2
+1.4.1	Core Functionalities	2
+1.4.2	Platform Focus	3
+1.4.3	Secondary Features	3
+1.4.4	Testing and optimization of the application's performance, battery consumption and user experience through rigorous testing and feedback collection.	3
+1.4.5	Documentation of the development process, technical architecture, challenges faced and solutions implemented.	3
+1.5	Project Significance	3
+1.5.1	Real-Time Emergency Response	3
+1.5.2	Localized Safety Insights	4
+1.5.3	Proactive Safety Alerts	4
+1.5.4	Optimized Performance	4
+1.5.5	Scalable Architecture	4
+1.5.6	Comprehensive Documentation	4
+1.6	Expected Output	5
+1.7	Conclusion	5
+CHAPTER 2: LITERATURE REVIEW AND PROJECT METHODOLOGY	6
+2.1	Introduction	6
+2.2	Facts and findings	6
+2.3	Project Methodology	6
+2.4	Project Requirements	6
+2.5	Project Schedule and Milestones	6
+2.6	Conclusion	6
+CHAPTER 3: ANALYSIS	7
+3.1	Introduction	7
+3.2	Problem Analysis	7
+3.3	Requirement analysis	7
+3.4	Conclusion	7
+CHAPTER 4: DESIGN	8
+4.1	Introduction	8
+4.2	High-Level Design	8
+4.3	Detailed Design	8
+4.4	Conclusion	8
+CHAPTER 5: IMPLEMENTATION	9
+5.1	About List of Tables	9
+5.2	About List of Figures	9
+5.3	About List of Figures	9
+5.4	About List of Figures	9
+5.5	About List of Figures	9
+CHAPTER 6: TESTING	11
+6.1	About References	11
+CHAPTER 7: PROJECT CONCLUSION	12
+7.1	Wrap-Up	12
+REFERENCES	13
+
+
+
+
+
+
+
+
+LIST OF TABLES
+
+
+
+PAGE
+Table 3.1: Table Example	5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+LIST OF FIGURES
+
+
+
+PAGE
+Figure 2.1: Caption Window	3
+Figure 2.2:  Caption Numbering Window	4
+Figure 2.3: Example Figure with citation from a book  (Pike, 2008. Used with permission)	4
+Figure 4.1: How to update Table of Contents in this template	7
+Figure 4.2: Updating the whole list	7
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+LIST OF ABBREVIATIONS
+
+
+
+
+FYP-Final Year Project
+
+
+
+
+
+
+
+LIST OF ATTACHMENTS
+
+
+
+PAGEAppendix ASample of data19Appendix BAnalysis of data collection78........................................
+
+
+
+
+
+
+
+Chapter 1:  INTRODUCTION
+
+
+
+
+1.1 Introduction
+      In today's fast-paced and increasingly complex world, personal safety has become a growing concern, especially in urban areas with high crime rates, environmental hazards and unpredictable dangers. Whil existing safety applications provide basic features like only location sharing  or traditional emergency contact access, they often lack advanced functionalities such as a centralized system for real-time crime information, comprehensive emergency response systems and real-time anomaly detection such as falls or unusual movements. These limitations leave users vulnerable in situations where immediate action is critical.
+      SecureSense addresses these gaps by integrating cutting-edge technologies including Artificial Intelligence (AI), real-time data processing and geofencing, into a single digital platform. Designed to enhance personal security, SecureSense combines proactive threat prevention with intelligent emergency response, ensuring users are protected in diverse and dynamic scenarios. 
+1.2 Problem Statements
+a. Many individuals are unaware of crime trends or high-risk areas in their vicinity, leaving them vulnerable to potential dangers.
+b. For situations like unexpected falls or unusual movements, current solutions lack real-time anomaly detection techniques and robust emergency response systems.
+c. A significant gap exists in integrated platforms that use real-time data processing and artificial intelligence to provide comprehensive and flexible safety measures.
+d. Traditional emergency services such as dialing emergency number through phone may experience delays in critical situations, particularly during panic or confused communication.
+1.3 Objectives
+a. To utilize Public Data Sources for Enhanced Functionality: Integrate Malaysian crime statistics to provide localized safety insights.
+b. To implement AI-Based Anomaly Detection: Utilize accelerometer and GPS data to detect abnormal movements, sudden falls or erratic behavior, triggering automatic alerts to designated contacts or authorities.
+c. To develop a Panic Button System: Equip users with a user-friendly interface for real-time location sharing and instant emergency notifications.
+d. To provide Real-Time Alerts and Notifications: Leverage push notifications for immediate updates during emergencies.
+      
+1.4 Scope 
+      The scope of the SecureSense project is defined as follows:
+1.4.1 Core Functionalities
+a. Development of a panic button system that sends real-time location data and notifications to pre-selected emergency contacts.
+b. Real-time location sharing during emergencies.
+c. Static geofencing alerts for user's safe place.
+d. Integration of public data sources such as crime statistics by different areas.
+e. Firebase backend setup for real-time database management, authentication and push notifications.
+f. User authentication and profile management.
+g. Battery optimization to ensure minimal impact on device performance.
+1.4.2 Platform Focus
+      The initial development will target Android as the primary platform. Cross-platform compatibility such as iOS and web will be considered only after completing the core features.
+1.4.3 Secondary Features
+      Basic AI-based anomaly detection using accelerometer data to identify sudden falls or erratic movements. Secondary features such as dynamic geofencing, enhanced AI-based anomaly detection, multi-language support and offline mode are outside the initial scope but will be added post core development if time permits.
+1.4.4 Testing and optimization
+a. Rigorous performance testing to ensure smooth operation under various conditions.
+b. Battery consumption analysis and optimization to minimize impact on device resources.
+c. User experience testing through feedback collection and iterative improvements.
+1.4.5 Documentation 
+a. Detailed documentation of the development process, including methodologies and tools used.
+b. Technical architecture overview, covering system design and component interactions.
+c. Version control logs and change management records.
+1.5 Project Significance
+      The SecureSense application will deliver a robust, user-friendly solution for enhancing personal safety, particularly in Malaysia. The expected outcomes include:
+a. The SecureSense application primarily benefits individuals concerned with personal safety, particularly within the Malaysian context, by providing a robust and user-friendly platform.
+b. Users gain enhanced security through real-time emergency response capabilities, including a panic button and AI-based anomaly detection that automatically alerts emergency contacts during critical incidents.
+c. The integration of localized public data sources such as crime list information and crime trends offers users tailored safety insights, thereby improving situational awareness.
+d. The scalable and optimized design of the application ensures sustained performance and adaptability which allows future enhancements.
+1.6 Expected Output
+a. A fully functional SecureSense application featuring a panic button system that enables users to send instant alerts and real-time location data to emergency contacts.
+b. AI-driven anomaly detection that automatically triggers alerts in response to sudden falls or erratic movements.
+c. Real-time and localized safety information through integration with public data sources such as crime information and crime statistics by various areas.
+d. An application optimized for battery efficiency to ensure minimal impact on device performance while maintaining continuous real-time functionality.
+1.7 Conclusion
+      The SecureSense project, designed to meet the demand for better personal safety solutions by implementing cutting-edge features like geofencing, AI-based anomaly detection, and real-time emergency notifications, has been highlighted in this chapter. With key features including a panic button, localized safety information, and enhanced performance, the project seeks to provide an intuitive and effective application specifically designed for Malaysian users. 
+      Further forward, the next phases include creating a defined project methodology that will guide SecureSense's development and execution as well as performing a literature review to examine current technologie
+
+Chapter 2:  LITERATURE REVIEW AND PROJECT METHODOLOGY
+
+
+
+
+2.1 Introduction
+      This chapter represents a review of relevant research and the approach that was implemented for the SecureSense project. Through the focus on AI integration, real-time data processing, and geofencing technologies, the literature reviews current personal safety applications, their features and their limitations. The methodology of the project section clarifies the systematic approach to be utilized throughout the development, implementation and assessment of SecureSense.
+2.2 Facts and findings
+2.2.1 Domain
+      This project's focus is on personal safety technology, particularly Android applications that improve personal security by offering emergency response and real-time monitoring.  This field of study emphasizes the use of artificial intelligence (AI) and geographic data to proactively prevent harm and respond to emergencies. It intersects with public safety, mobile health (mHealth), and Internet of Things (IoT) technologies.
+2.2.2 Existing System
+      The current personal safety applications commonly offer basic features such as location sharing and emergency contact access but lack integrated AI-based anomaly detection and geofencing capabilities.  According to studies from Bowen-Forbes et al. (2024), the majority of apps just target one safety factor or target specific audiences without offering thorough, real-time responsiveness [1][3].  While some applications include safety planning and panic buttons, they do not fully depend on advanced AI for anomaly detection or localized data sources [5][6].  Technology generally includes mobile phones with GPS and accelerometer sensors, while software platforms include Android and iOS frameworks and cloud messaging services like Firebase for real-time notifications.
+2.2.3 Technique
+      Alternative approaches includes manual alert systems or wearable safety devices nevertheless they lacking in the scalability and real-time data integration that smartphone apps provide.  Certain apps have limited responsiveness since they only use user-initiated warnings without automatic anomaly detection.  Methods like multi-sensor fusion and dynamic geofencing may improve detection, but they were initially overlooked because of their complexity and resource limitations.  In order to achieve a balance between practicality and functionality, this system choose the choice of approach combines static geofencing with AI-driven anomaly detection.
+2.3 Project Methodology
+      The SecureSense application development process follows the Agile methodology for efficiently handling the challenging requirements associated with personal safety software applications. The Agile methodology's continuous and step-by-step allows the project to progress through constant user feedback, often testing and suited planning, ensures the application stays aligned with the expectations of users and modern technology.
+      
+      Sprints are brief periods of two to three weeks which set up the development process. Each sprint involves the design, development and testing of certain features like the panic button, geofencing alerts, AI-based anomaly detection and integration of localized crime data. For a safety-focused program, this circular process makes it easier to identify problems early and quickly implement fixes.
+      User stories, representing real-world scenarios and user requirements, form the basis of the project backlog. These stories are prioritized and refined regularly to reflect changing priorities and stakeholder input. Daily stand-up meetings promote open communication within the development team, enabling swift resolution of challenges and alignment on sprint goals.
+      To maintain high quality and reliability, continuous integration and automated testing are employed throughout the development lifecycle. This ensures that new code integrates smoothly with existing functionality and that critical safety features perform as intended.
+      At the end of each sprint, sprint reviews are conducted to demonstrate progress and gather stakeholder feedback, while retrospectives allow the team to reflect on the process and identify opportunities for improvement. This continuous feedback loop fosters a culture of quality and responsiveness.
+      Adopting Agile for SecureSense aligns with current research demonstrating that agile methods, when adapted with appropriate safety assurance activities such as continuous safety analysis and traceability, can effectively support the development of safety-critical systems (Douglass, 2012[7]; Wang & Wagner[8], 2016; Enquobahrie et al., 2011[9]). These studies emphasize that Agile's iterative nature complements the rigorous quality and safety demands of critical applications, making it an ideal methodology for SecureSense.
+      
+      
+2.4 Project Requirements
+2.4.1 Software Requirements
+      The software requirements for the SecureSense application specify the essential tools and technologies needed to design, develop and debug a reliable personal safety app. These requirements ensure the app is built using scalable and efficient solutions, providing users with timely alerts and a smooth experience on Android devices.
+a. Mobile Application Development: Visual Studio Code is the main development environment used for coding and managing the SecureSense application. Android Studio is also used as a complementary tool required by Visual Studio Code to build and run Flutter-based Android apps.
+ 
+b. Language: Flutter is the primary framework for developing the mobile app's user interface and functionality. HTML, CSS, and PHP are used for the web componen ts of the project, hosted locally via XAMPP.
+  
+c. Database: Firebase services including Authentication, Cloud Messaging, Firestore Database, and Storage are utilized to manage user data securely, send real-time notifications, and store application data efficiently.
+   
+d. Documentation and Version Control Tools:  Tools for maintaining project documentation and version control such as Microsoft Word, Git and GitHub are needed to do project documentation, manage codebase changes and track progress with project supervisor.
+  
+e. API Integration: The SecureSense application utilizes several APIs to enhance functionality and user experience. Google Maps API provides interactive maps, location markers, and geofencing features essential for real-time safety alerts. Google Sign-In API enables secure and convenient user authentication. Geolocator API accesses precise device location data, while Device Sensors API gathers motion and environmental data for anomaly detection. Vibration API and Camera API support emergency signaling and evidence capture. Local Notifications API manages timely alert delivery, URL Launcher API allows opening external links, and Audio Player API handles playback of audio alerts.
+
+f. Localhost Hosting: XAMPP provides a local server environment to develop and test the web components of the project, enabling PHP, MySQL, and Apache services on the developer's machine.
+
+g. Design Tools: Draw.io is used to create flowcharts, database designs, and system architecture diagrams, helping visualize and plan the structure and workflow of the SecureSense application.
+
+2.4.2 Hardware Requirements
+a. Android Smartphones: Devices equipped with GPS and accelerometer sensors are essential for location tracking, anomaly detection and running the SecureSense application.
+b. Development workstation: A PC or laptop with sufficient processing power and memory to support software development, testing and debugging activities.
+c. Internet Connectivity: Reliable internet access is necessary for real-time data synchronization, push notifications and integration with public safety data sources.
+d. External Storage: Used for backing up project files, storing large datasets, and maintaining version control repositories securely.
+e. USB Cables: Required for connecting smartphones to the development workstation for app installation, debugging and data transfer during testing phases.
+f. Peripherals (Mouse, Keyboard and Monitor): Standard input/output devices that facilitate efficient software development and testing workflows.
+2.4.3 Other Requirements
+a. Access to Malaysian Public Data Sources: The project requires access to Malaysia's open public data portal, data.gov.my to obtain real-time and localized datasets such as crime data and crime statistics. 
+2.5 Project Schedule and Milestones
+      The SecureSense project will be completed within 14 weeks, focusing on thorough development, testing, and documentation. Since this is a final year project, deployment to app stores is not required. Instead, emphasis will be placed on delivering a fully functional prototype and comprehensive project documentation.
+      The following is Stage-by-Stage Activities for my project:
+a. Requirement Analysis and Planning (Weeks 1-2): Define project objectives, scope and user requirements. Research existing safety apps and relevant technologies. Prepare detailed project plan and timeline.
+b. Design Phase (Weeks 3-4): Develop system architecture and database design. Create UI/UX wireframes and flowcharts using Draw.io. Plan key features such as panic button, geofencing and notifications.
+c. Development Phase (Weeks 5-9): Set up development environment using Visual Studio Code and Android Studio. Implement app features with Flutter, Firebase and integrated APIs. Develop web components using HTML, CSS, PHP on XAMPP. Conduct unit testing alongside development
+d. Integration and Testing (Weeks 10-12): Integrate all modules and APIs into a cohesive prototype. Perform system testing including functionality, usability and security. Fix bugs and optimize performance based on test results.
+e. Finalization and Documentation (Weeks 13-14): Prepare final project report, user manual and presentation materials. Conduct project demonstration and evaluation with supervisor and evaluator. 
+
+
+
+
+2.6 Conclusion
+      This chapter reviewed relevant literature and outlined the Agile methodology guiding the SecureSense project. The literature review highlighted significant gaps in current personal safety applications, especially the limited use of AI for anomaly detection and the underutilization of localized public data, which SecureSense seeks to address. Adopting Agile ensures a flexible, iterative development process that supports continuous improvement and rapid adaptation to user feedback. The next phase will involve detailed synthesis of additional literature and the progressive implementation of core features according to the Agile project plan.
+      
+
+
+
+Chapter 3:  ANALYSIS
+
+
+
+
+3.1 Introduction
+      The analysis phase is essential for understanding the current personal safety systems and identifying the gaps SecureSense aims to fill. This phase involves studying existing applications, their features and limitations, especially regarding real-time crime data integration and anomaly detection. The goal is to ensure that SecureSense addresses real user needs with advanced and effective solutions.
+      Many current safety apps offer basic functions like location sharing or emergency contacts but lack comprehensive real-time alerts and AI-based detection of unusual events such as falls. This phase will use tools like Data Flow Diagrams and Use Case diagrams to visualize how these systems operate and where they fall short, providing a clear picture of the problem.
+      In addition, detailed requirement gathering will define what SecureSense must achieve. Functional requirements will focus on core features like panic button alerts and AI anomaly detection, while non-functional requirements will address performance, accuracy, battery efficiency and security. This ensures the system is both practical and reliable.
+      Overall, this chapter establishes a clear understanding of the problem domain and system needs, forming a solid foundation for the design and development phases. The next step will be to create detailed models and plans based on this analysis.
+      
+3.2 Problem Analysis
+a. Current System Scenario: Many existing safety applications provide basic features such as location sharing or emergency contact access but lack comprehensive real-time crime data integration, AI-driven anomaly detection, and efficient emergency response mechanisms. For example, reports by cybersecurity firms or safety technology analysts often review the state of personal safety apps, noting that many rely on manual triggers and basic location sharing without integrating AI or public crime data[10].
+b. System Flow Visualization: To visualize the current system flows, Data Flow Diagrams (DFD) will be used to show how user data (location, sensor inputs) is collected, processed and alerts are generated. Additionally, Use Case diagrams will illustrate user interactions such as triggering panic alerts or receiving notifications. These diagrams will highlight the linear and isolated nature of current systems without centralized real-time crime data or AI analytics.
+c. Detailed Problem Explanation: The problem statements from Chapter 1 are revisited: lack of awareness of local crime trends, absence of real-time anomaly detection such as falls, no integrated AI and data processing platform, and delays in emergency communication due to traditional methods. These issues leave users vulnerable in critical situations, underscoring the need for SecureSense's advanced functionalities.
+      
+      
+      
+      
+3.3 Requirement analysis
+3.3.1 Data Requirements
+      Input Data: User location (GPS), accelerometer data for movement detection, public crime statistics by area, user profile and emergency contacts.
+      Output Data: Real-time alerts and notifications, anomaly detection alerts, crime trend insights, panic button activation signals.
+      Internal Storage: User profiles, historical movement and anomaly logs, cached crime data for offline access, authentication credentials.
+      A Data Model or Data Dictionary will be created to define these data elements and their relationships.
+3.3.2 Functional Requirements
+      Core Functions:
+      Panic button activation sending real-time location and notifications to emergency contacts.
+      Continuous monitoring of accelerometer and GPS data to detect anomalies like falls or erratic movements using AI algorithms.
+      Integration and display of localized crime statistics for user situational awareness.
+      User authentication and profile management.
+      Push notifications for immediate alerts.
+      These functions will be illustrated using Use Case diagrams and DFDs showing data flow from input sensors through processing to alert dissemination.
+3.3.3 Non-functional Requirements
+      Performance: The system must process sensor data and generate alerts in near real-time with minimal latency.
+      Quality: High accuracy in anomaly detection to minimize false alarms.
+      Resource Usage: Optimized battery consumption to ensure continuous monitoring without significant device drain.
+      Scalability: Ability to handle increasing user numbers and data volume without performance degradation.
+      Security: Secure data transmission and storage, protecting user privacy and sensitive information.
+3.3.4 Other Requirements
+      Software: Android OS for initial deployment, Firebase backend for real-time database and push notifications, AI libraries for anomaly detection.
+      Hardware: Smartphones with GPS and accelerometer sensors.
+      Justification: Android is chosen due to its widespread use in Malaysia; Firebase offers scalable real-time data management; smartphone sensors enable necessary data capture.
+3.4 Conclusion
+      This chapter has laid out the analysis framework for SecureSense, detailing the current system limitations, data and functional requirements, and performance expectations. The next phase will involve designing the system architecture and developing detailed models to guide implementation, ensuring the project meets its objectives of enhanced personal safety through integrated AI and real-time data processing.
+
+
+
+Chapter 4:  DESIGN
+
+
+
+
+4.1 Introduction
+      This chapter presents the results of the preliminary and detailed design phases of the SecureSense application. It outlines the high-level system architecture, user interface design, and database design, providing a comprehensive view of how the system's components interact and function. The chapter also elaborates on the detailed software and physical database design, focusing on how the system's requirements are translated into a practical, efficient, and scalable solution. These designs form the blueprint for the subsequent development and implementation phases.
+4.2 High-Level Design
+4.2.1 System Architecture
+      The SecureSense system adopts a layered architecture to separate concerns and improve maintainability. The architecture consists of the following layers:
+      Presentation Layer: Handles user interactions through the mobile app interface, including panic button activation, real-time location sharing, and alert notifications.
+      Application Layer: Implements core functionalities such as AI-based anomaly detection, geofencing logic, and emergency notification management.
+      Data Layer: Manages data storage and retrieval, including user profiles, sensor data logs, and integrated public crime statistics.
+      
+      The system follows a client-server model, where the mobile app (client) communicates with a Firebase backend (server) for real-time database management, authentication, and push notifications.
+      Static View:
+      A high-level class diagram illustrates key classes such as User, SensorData, AnomalyDetector, PanicButton, and NotificationManager, defining their attributes and relationships.
+      Dynamic View:
+      Interaction diagrams (sequence diagrams) depict scenarios such as panic button activation flow, anomaly detection triggering an alert, and real-time crime data retrieval.
+4.2.2 User Interface Design 
+      (a) Navigation Design
+      The app uses a straightforward navigation flow with a bottom navigation bar allowing users to access key modules: Home (status and alerts), Panic Button, Crime Map, and Profile Settings. Navigation controls include buttons, tabs, and swipe gestures for intuitive user experience.
+      (b) Input Design
+      Input Screens:
+      Registration/Login: text fields for username, password, and contact info.
+      Panic Button: single tap button for emergency activation.
+      Profile Management: text inputs for emergency contacts, location preferences.
+      
+      Validation Rules:
+      Mandatory fields (e.g., emergency contact number) must be filled.
+      GPS permission must be granted for location tracking.
+      Input formats (phone numbers, emails) are validated on entry.
+      
+      (c) Output Design
+      Real-Time Alerts: Push notifications sent immediately upon anomaly detection or panic button activation.
+      Crime Data Visualization: Crime statistics displayed on maps with periodic updates (daily or weekly).
+      Reports: Summary of user's safety incidents accessible on-demand, with options to export or share.
+      
+4.2.3 Database Design 
+4.2.3.1 Conceptual Database Design   
+      The database design is based on an Entity-Relationship Diagram (ERD) that models entities such as User, EmergencyContact, SensorData, AnomalyEvent, and CrimeData. Relationships are defined according to business rules, for example:
+      A User can have multiple EmergencyContacts.
+      SensorData is linked to a User and timestamps for anomaly detection.
+      
+      CrimeData is categorized by geographic location and time.
+      Normalization is applied to minimize redundancy and ensure data integrity. A data dictionary defines each entity's attributes, data types, and constraints.
+4.2.3.2 Logical Database Design
+      
+
+4.3 Detailed Design
+4.3.1 Software Design 
+      Using an Object-Oriented Analysis and Design (OOAD) approach, each class's responsibilities, attributes, and methods are specified. For example:
+4.3.2 Physical Database Design 
+      The logical database model is translated into Firebase's real-time database structure. Collections and documents are designed to store user profiles, sensor logs, anomaly events, and crime data efficiently. Security rules enforce data access permissions. Indexes are created on frequently queried fields like user ID and timestamps to optimize performance.
+4.4 Conclusion
+      This chapter has detailed the SecureSense system's design, covering the architecture, user interface, database, and software components. The layered architecture ensures modularity and scalability, while the refined UI design promotes usability and accessibility. The database design supports efficient data management and integration of public crime data. The next phase will focus on implementation, where these designs will be translated into a working application, followed by rigorous testing and optimization to meet the project's objectives.
+
+
+
+
+
+
+
+
+
+
+REFERENCES
+
+Buchwalow, I. B., and Böcker, W. (2010). Immunohistochemistry: basics and methods. Berlin: Springer Verlag.
+
+
+1. Bowen-Forbes, C., Khondaker, T., Stafinski, T., Hadizadeh, M., & Menon, D. (2024). Mobile Apps for the Personal Safety of At-Risk Children and Youth: Scoping Review. JMIR mHealth and uHealth, 12, e58127. https://doi.org/10.2196/58127
+
+3. Bowen-Forbes, C., Khondaker, T., Stafinski, T., Hadizadeh, M., & Menon, D. (2024). Mobile Apps for the Personal Safety of At-Risk Children and Youth: Scoping Review. PubMed. Retrieved from https://pubmed.ncbi.nlm.nih.gov/
+
+5. Tighe, J., Shand, F., Ridani, R., Mackinnon, A., Christensen, H., & Batterham, P. J. (2020). Translating Suicide Safety Planning Components Into the Design of a Text Messaging App for People at Risk of Suicide: Systematic Review. JMIR Mental Health, 7(1), e16138. https://doi.org/10.2196/16138
+
+6. Torous, J., Staples, P., Shanahan, M., Lin, C., Peck, P., Keshavan, M., & Onnela, J. P. (2018). A Systematic Assessment of Smartphone Tools for Suicide Prevention. PLOS ONE, 13(4), e0195736. https://doi.org/10.1371/journal.pone.0195736
+
+
+7. Douglass, B. P. (2012). Adopting Agile Methods for Safety-Critical Systems Development. IBM Software Group.
+https://titan.dcs.bbk.ac.uk/~gordon/se2/s3/agile_methods_and_safety_engineering.pdf
+
+8. Wang, Y., & Wagner, S. (2016). Toward Integrating a System Theoretic Safety Analysis in an Agile Development Process. University of Stuttgart.
+https://ceur-ws.org/Vol-1559/paper19.pdf
+
+9. Enquobahrie, G. K., Ibanez, A., Cheng, L., Yaniv, P., Cleary, Z., Kokoori, K., Muffih, S., Heidenreich, B., & others. (2011). Agile Methods for Open Source Safety-Critical Software.
+https://onlinelibrary.wiley.com/doi/abs/10.1002/spe.1075
+
+10. Global Personal Safety App Market Report, 2023 by MarketsandMarkets or similar organizations.
+https://dataintelo.com/report/global-personal-safety-app-market
+
+
+
+      
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+xii
+
+
+
+
+
+10
+
+
+
+
+
