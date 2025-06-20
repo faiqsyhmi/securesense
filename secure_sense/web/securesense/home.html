@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SecureSense - Personal Safety App</title>
+  <link rel="icon" href="assets/logo.png" type="image/png" />
+  <link rel="stylesheet" href="public-styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <img src="assets/logo.png" alt="SecureSense Logo" class="logo" />
+      <h1>Your Personal Safety Companion</h1>
+      <p class="tagline">Stay protected with real-time alerts and emergency features</p>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="features">
+      <div class="container">
+        <h2>Key Features</h2>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <h3>Live Tracking</h3>
+            <p>Monitor your real-time location with advanced accuracy.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Panic Button</h3>
+            <p>Instantly alert your emergency contacts in danger.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Alert History</h3>
+            <p>Access a log of all your past alerts and actions.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Secure Data</h3>
+            <p>All your data is encrypted and stored securely in the cloud.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="public-footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="home.html">Home</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="admin/index.php">Admin</a>
+      </div>
+      <div class="copyright">
+        &copy; <span id="current-year"></span> SecureSense. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

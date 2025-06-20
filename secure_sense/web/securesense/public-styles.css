@@ -1,0 +1,128 @@
+/* Reset and base styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  background: #0e1014;
+  color: #e0e0e0;
+  line-height: 1.6;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.container {
+  width: 90%;
+  max-width: 1200px;
+  margin: auto;
+  padding: 2rem 0;
+}
+
+/* Hero Section */
+.hero {
+  background: linear-gradient(to right, #12141c, #1a1f2b);
+  text-align: center;
+  padding: 4rem 0;
+  border-bottom: 1px solid #2b2f3a;
+}
+.logo {
+  width: 80px;
+  height: auto;
+  margin-bottom: 1rem;
+}
+.hero h1 {
+  font-size: 2.5rem;
+  color: #ffffff;
+}
+.tagline {
+  font-size: 1.2rem;
+  margin-top: 0.5rem;
+  color: #9fa8b8;
+}
+
+/* CTA Buttons */
+.cta-buttons {
+  margin-top: 2rem;
+}
+.btn {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  margin: 0 0.5rem;
+  border-radius: 30px;
+  transition: background 0.3s ease;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+}
+.btn.primary {
+  background: #00c9a7;
+  color: #000;
+}
+.btn.primary:hover {
+  background: #00a38a;
+}
+.btn.secondary {
+  background: transparent;
+  border: 2px solid #00c9a7;
+  color: #00c9a7;
+}
+.btn.secondary:hover {
+  background: #00c9a7;
+  color: #000;
+}
+
+/* Features Section */
+.features {
+  padding: 4rem 0;
+  background: #141821;
+}
+.features h2 {
+  text-align: center;
+  font-size: 2rem;
+  margin-bottom: 2rem;
+  color: #00c9a7;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2rem;
+}
+.feature-card {
+  background: #1f2330;
+  padding: 2rem;
+  border-radius: 16px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.feature-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 10px 20px rgba(0, 201, 167, 0.2);
+}
+.feature-card h3 {
+  color: #ffffff;
+  margin-bottom: 1rem;
+}
+.feature-card p {
+  color: #b0b8c4;
+}
+
+/* Footer */
+.public-footer {
+  background: #0e1014;
+  border-top: 1px solid #2b2f3a;
+  padding: 2rem 0;
+  text-align: center;
+}
+.footer-links {
+  margin-bottom: 1rem;
+}
+.footer-links a {
+  margin: 0 1rem;
+  color: #9fa8b8;
+  transition: color 0.2s ease;
+}
+.footer-links a:hover {
+  color: #00c9a7;
+}

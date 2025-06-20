@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow users to read/write their own user document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow authenticated users to read other users' basic info (for friend operations)
+      allow read: if request.auth != null;
+      
+      // Allow users to write notifications to any user (for SOS alerts)
+      match /notifications/{notificationId} {
+        allow read, write: if request.auth != null;
+      }
+      
+      // Allow users to manage friend requests (read/write their own, write to others)
+      match /friendRequests/{requestId} {
+        allow read, write: if request.auth != null;
+      }
+      
+      // Allow users to manage their friends list
+      match /friends/{friendId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      // Allow users to manage their SOS history
+      match /sosHistory/{sosId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Allow reading crime data (public)
+    match /crimeData/{crimeId} {
+      allow read: if true;
+    }
+    
+    // Allow creating/reading documents at root level for authenticated users
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

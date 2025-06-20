@@ -1,0 +1,561 @@
+state,district,category,type,date,crimes
+Malaysia,All,assault,all,2016-01-01,22327
+Malaysia,All,assault,all,2017-01-01,21366
+Malaysia,All,assault,all,2018-01-01,16902
+Malaysia,All,assault,all,2019-01-01,16489
+Malaysia,All,assault,all,2020-01-01,13279
+Malaysia,All,assault,all,2021-01-01,11495
+Malaysia,All,assault,all,2022-01-01,10348
+Malaysia,All,assault,all,2023-01-01,10453
+Malaysia,All,assault,causing_injury,2016-01-01,5531
+Malaysia,All,assault,causing_injury,2017-01-01,5024
+Malaysia,All,assault,causing_injury,2018-01-01,4660
+Malaysia,All,assault,causing_injury,2019-01-01,4712
+Malaysia,All,assault,causing_injury,2020-01-01,4118
+Malaysia,All,assault,causing_injury,2021-01-01,4063
+Malaysia,All,assault,causing_injury,2022-01-01,3807
+Malaysia,All,assault,causing_injury,2023-01-01,3693
+Malaysia,All,assault,murder,2016-01-01,456
+Malaysia,All,assault,murder,2017-01-01,379
+Malaysia,All,assault,murder,2018-01-01,323
+Malaysia,All,assault,murder,2019-01-01,310
+Malaysia,All,assault,murder,2020-01-01,253
+Malaysia,All,assault,murder,2021-01-01,243
+Malaysia,All,assault,murder,2022-01-01,240
+Malaysia,All,assault,murder,2023-01-01,258
+Malaysia,All,assault,rape,2016-01-01,1886
+Malaysia,All,assault,rape,2017-01-01,1835
+Malaysia,All,assault,rape,2018-01-01,1648
+Malaysia,All,assault,rape,2019-01-01,1738
+Malaysia,All,assault,rape,2020-01-01,1582
+Malaysia,All,assault,rape,2021-01-01,1553
+Malaysia,All,assault,rape,2022-01-01,1712
+Malaysia,All,assault,rape,2023-01-01,1914
+Malaysia,All,assault,robbery_gang_armed,2016-01-01,65
+Malaysia,All,assault,robbery_gang_armed,2017-01-01,31
+Malaysia,All,assault,robbery_gang_armed,2018-01-01,31
+Malaysia,All,assault,robbery_gang_armed,2019-01-01,21
+Malaysia,All,assault,robbery_gang_armed,2020-01-01,6
+Malaysia,All,assault,robbery_gang_armed,2021-01-01,5
+Malaysia,All,assault,robbery_gang_armed,2022-01-01,16
+Malaysia,All,assault,robbery_gang_armed,2023-01-01,30
+Malaysia,All,assault,robbery_gang_unarmed,2016-01-01,10907
+Malaysia,All,assault,robbery_gang_unarmed,2017-01-01,9779
+Malaysia,All,assault,robbery_gang_unarmed,2018-01-01,6543
+Malaysia,All,assault,robbery_gang_unarmed,2019-01-01,6058
+Malaysia,All,assault,robbery_gang_unarmed,2020-01-01,2992
+Malaysia,All,assault,robbery_gang_unarmed,2021-01-01,3071
+Malaysia,All,assault,robbery_gang_unarmed,2022-01-01,2432
+Malaysia,All,assault,robbery_gang_unarmed,2023-01-01,2578
+Malaysia,All,assault,robbery_solo_armed,2016-01-01,19
+Malaysia,All,assault,robbery_solo_armed,2017-01-01,3
+Malaysia,All,assault,robbery_solo_armed,2018-01-01,9
+Malaysia,All,assault,robbery_solo_armed,2019-01-01,9
+Malaysia,All,assault,robbery_solo_armed,2020-01-01,5
+Malaysia,All,assault,robbery_solo_armed,2021-01-01,2
+Malaysia,All,assault,robbery_solo_armed,2022-01-01,7
+Malaysia,All,assault,robbery_solo_armed,2023-01-01,13
+Malaysia,All,assault,robbery_solo_unarmed,2016-01-01,3463
+Malaysia,All,assault,robbery_solo_unarmed,2017-01-01,4315
+Malaysia,All,assault,robbery_solo_unarmed,2018-01-01,3688
+Malaysia,All,assault,robbery_solo_unarmed,2019-01-01,3641
+Malaysia,All,assault,robbery_solo_unarmed,2020-01-01,4323
+Malaysia,All,assault,robbery_solo_unarmed,2021-01-01,2558
+Malaysia,All,assault,robbery_solo_unarmed,2022-01-01,2134
+Malaysia,All,assault,robbery_solo_unarmed,2023-01-01,1967
+Malaysia,All,property,all,2016-01-01,90028
+Malaysia,All,property,all,2017-01-01,77804
+Malaysia,All,property,all,2018-01-01,71760
+Malaysia,All,property,all,2019-01-01,66967
+Malaysia,All,property,all,2020-01-01,52344
+Malaysia,All,property,all,2021-01-01,41479
+Malaysia,All,property,all,2022-01-01,40465
+Malaysia,All,property,all,2023-01-01,41991
+Malaysia,All,property,break_in,2016-01-01,18760
+Malaysia,All,property,break_in,2017-01-01,16201
+Malaysia,All,property,break_in,2018-01-01,15742
+Malaysia,All,property,break_in,2019-01-01,16497
+Malaysia,All,property,break_in,2020-01-01,14040
+Malaysia,All,property,break_in,2021-01-01,11352
+Malaysia,All,property,break_in,2022-01-01,10585
+Malaysia,All,property,break_in,2023-01-01,11557
+Malaysia,All,property,theft_other,2016-01-01,22857
+Malaysia,All,property,theft_other,2017-01-01,19444
+Malaysia,All,property,theft_other,2018-01-01,20065
+Malaysia,All,property,theft_other,2019-01-01,19603
+Malaysia,All,property,theft_other,2020-01-01,16725
+Malaysia,All,property,theft_other,2021-01-01,16695
+Malaysia,All,property,theft_other,2022-01-01,15434
+Malaysia,All,property,theft_other,2023-01-01,15837
+Malaysia,All,property,theft_vehicle_lorry,2016-01-01,3050
+Malaysia,All,property,theft_vehicle_lorry,2017-01-01,2102
+Malaysia,All,property,theft_vehicle_lorry,2018-01-01,1761
+Malaysia,All,property,theft_vehicle_lorry,2019-01-01,1549
+Malaysia,All,property,theft_vehicle_lorry,2020-01-01,921
+Malaysia,All,property,theft_vehicle_lorry,2021-01-01,639
+Malaysia,All,property,theft_vehicle_lorry,2022-01-01,718
+Malaysia,All,property,theft_vehicle_lorry,2023-01-01,764
+Malaysia,All,property,theft_vehicle_motorcar,2016-01-01,10607
+Malaysia,All,property,theft_vehicle_motorcar,2017-01-01,8480
+Malaysia,All,property,theft_vehicle_motorcar,2018-01-01,7413
+Malaysia,All,property,theft_vehicle_motorcar,2019-01-01,6817
+Malaysia,All,property,theft_vehicle_motorcar,2020-01-01,4599
+Malaysia,All,property,theft_vehicle_motorcar,2021-01-01,2849
+Malaysia,All,property,theft_vehicle_motorcar,2022-01-01,3271
+Malaysia,All,property,theft_vehicle_motorcar,2023-01-01,3245
+Malaysia,All,property,theft_vehicle_motorcycle,2016-01-01,34754
+Malaysia,All,property,theft_vehicle_motorcycle,2017-01-01,31577
+Malaysia,All,property,theft_vehicle_motorcycle,2018-01-01,26779
+Malaysia,All,property,theft_vehicle_motorcycle,2019-01-01,22501
+Malaysia,All,property,theft_vehicle_motorcycle,2020-01-01,16059
+Malaysia,All,property,theft_vehicle_motorcycle,2021-01-01,9944
+Malaysia,All,property,theft_vehicle_motorcycle,2022-01-01,10457
+Malaysia,All,property,theft_vehicle_motorcycle,2023-01-01,10588
+Melaka,All,assault,all,2016-01-01,1154
+Melaka,All,assault,all,2017-01-01,842
+Melaka,All,assault,all,2018-01-01,621
+Melaka,All,assault,all,2019-01-01,460
+Melaka,All,assault,all,2020-01-01,366
+Melaka,All,assault,all,2021-01-01,311
+Melaka,All,assault,all,2022-01-01,264
+Melaka,All,assault,all,2023-01-01,310
+Melaka,All,assault,causing_injury,2016-01-01,193
+Melaka,All,assault,causing_injury,2017-01-01,176
+Melaka,All,assault,causing_injury,2018-01-01,198
+Melaka,All,assault,causing_injury,2019-01-01,164
+Melaka,All,assault,causing_injury,2020-01-01,149
+Melaka,All,assault,causing_injury,2021-01-01,170
+Melaka,All,assault,causing_injury,2022-01-01,125
+Melaka,All,assault,causing_injury,2023-01-01,108
+Melaka,All,assault,murder,2016-01-01,13
+Melaka,All,assault,murder,2017-01-01,7
+Melaka,All,assault,murder,2018-01-01,13
+Melaka,All,assault,murder,2019-01-01,5
+Melaka,All,assault,murder,2020-01-01,6
+Melaka,All,assault,murder,2021-01-01,4
+Melaka,All,assault,murder,2022-01-01,5
+Melaka,All,assault,murder,2023-01-01,13
+Melaka,All,assault,rape,2016-01-01,60
+Melaka,All,assault,rape,2017-01-01,69
+Melaka,All,assault,rape,2018-01-01,51
+Melaka,All,assault,rape,2019-01-01,22
+Melaka,All,assault,rape,2020-01-01,53
+Melaka,All,assault,rape,2021-01-01,41
+Melaka,All,assault,rape,2022-01-01,59
+Melaka,All,assault,rape,2023-01-01,76
+Melaka,All,assault,robbery_gang_armed,2016-01-01,2
+Melaka,All,assault,robbery_gang_armed,2017-01-01,1
+Melaka,All,assault,robbery_gang_armed,2018-01-01,1
+Melaka,All,assault,robbery_gang_armed,2019-01-01,0
+Melaka,All,assault,robbery_gang_armed,2020-01-01,0
+Melaka,All,assault,robbery_gang_armed,2021-01-01,0
+Melaka,All,assault,robbery_gang_armed,2022-01-01,1
+Melaka,All,assault,robbery_gang_armed,2023-01-01,0
+Melaka,All,assault,robbery_gang_unarmed,2016-01-01,610
+Melaka,All,assault,robbery_gang_unarmed,2017-01-01,349
+Melaka,All,assault,robbery_gang_unarmed,2018-01-01,175
+Melaka,All,assault,robbery_gang_unarmed,2019-01-01,151
+Melaka,All,assault,robbery_gang_unarmed,2020-01-01,77
+Melaka,All,assault,robbery_gang_unarmed,2021-01-01,44
+Melaka,All,assault,robbery_gang_unarmed,2022-01-01,40
+Melaka,All,assault,robbery_gang_unarmed,2023-01-01,74
+Melaka,All,assault,robbery_solo_armed,2016-01-01,0
+Melaka,All,assault,robbery_solo_armed,2017-01-01,0
+Melaka,All,assault,robbery_solo_armed,2018-01-01,0
+Melaka,All,assault,robbery_solo_armed,2019-01-01,0
+Melaka,All,assault,robbery_solo_armed,2020-01-01,0
+Melaka,All,assault,robbery_solo_armed,2021-01-01,0
+Melaka,All,assault,robbery_solo_armed,2022-01-01,0
+Melaka,All,assault,robbery_solo_armed,2023-01-01,0
+Melaka,All,assault,robbery_solo_unarmed,2016-01-01,276
+Melaka,All,assault,robbery_solo_unarmed,2017-01-01,240
+Melaka,All,assault,robbery_solo_unarmed,2018-01-01,183
+Melaka,All,assault,robbery_solo_unarmed,2019-01-01,118
+Melaka,All,assault,robbery_solo_unarmed,2020-01-01,81
+Melaka,All,assault,robbery_solo_unarmed,2021-01-01,52
+Melaka,All,assault,robbery_solo_unarmed,2022-01-01,34
+Melaka,All,assault,robbery_solo_unarmed,2023-01-01,39
+Melaka,All,property,all,2016-01-01,2510
+Melaka,All,property,all,2017-01-01,2255
+Melaka,All,property,all,2018-01-01,2179
+Melaka,All,property,all,2019-01-01,2101
+Melaka,All,property,all,2020-01-01,1428
+Melaka,All,property,all,2021-01-01,999
+Melaka,All,property,all,2022-01-01,1033
+Melaka,All,property,all,2023-01-01,1147
+Melaka,All,property,break_in,2016-01-01,544
+Melaka,All,property,break_in,2017-01-01,567
+Melaka,All,property,break_in,2018-01-01,591
+Melaka,All,property,break_in,2019-01-01,681
+Melaka,All,property,break_in,2020-01-01,487
+Melaka,All,property,break_in,2021-01-01,315
+Melaka,All,property,break_in,2022-01-01,375
+Melaka,All,property,break_in,2023-01-01,428
+Melaka,All,property,theft_other,2016-01-01,525
+Melaka,All,property,theft_other,2017-01-01,448
+Melaka,All,property,theft_other,2018-01-01,434
+Melaka,All,property,theft_other,2019-01-01,593
+Melaka,All,property,theft_other,2020-01-01,476
+Melaka,All,property,theft_other,2021-01-01,376
+Melaka,All,property,theft_other,2022-01-01,404
+Melaka,All,property,theft_other,2023-01-01,429
+Melaka,All,property,theft_vehicle_lorry,2016-01-01,25
+Melaka,All,property,theft_vehicle_lorry,2017-01-01,27
+Melaka,All,property,theft_vehicle_lorry,2018-01-01,20
+Melaka,All,property,theft_vehicle_lorry,2019-01-01,18
+Melaka,All,property,theft_vehicle_lorry,2020-01-01,13
+Melaka,All,property,theft_vehicle_lorry,2021-01-01,3
+Melaka,All,property,theft_vehicle_lorry,2022-01-01,8
+Melaka,All,property,theft_vehicle_lorry,2023-01-01,7
+Melaka,All,property,theft_vehicle_motorcar,2016-01-01,170
+Melaka,All,property,theft_vehicle_motorcar,2017-01-01,112
+Melaka,All,property,theft_vehicle_motorcar,2018-01-01,104
+Melaka,All,property,theft_vehicle_motorcar,2019-01-01,91
+Melaka,All,property,theft_vehicle_motorcar,2020-01-01,59
+Melaka,All,property,theft_vehicle_motorcar,2021-01-01,29
+Melaka,All,property,theft_vehicle_motorcar,2022-01-01,26
+Melaka,All,property,theft_vehicle_motorcar,2023-01-01,53
+Melaka,All,property,theft_vehicle_motorcycle,2016-01-01,1246
+Melaka,All,property,theft_vehicle_motorcycle,2017-01-01,1101
+Melaka,All,property,theft_vehicle_motorcycle,2018-01-01,1030
+Melaka,All,property,theft_vehicle_motorcycle,2019-01-01,718
+Melaka,All,property,theft_vehicle_motorcycle,2020-01-01,393
+Melaka,All,property,theft_vehicle_motorcycle,2021-01-01,276
+Melaka,All,property,theft_vehicle_motorcycle,2022-01-01,220
+Melaka,All,property,theft_vehicle_motorcycle,2023-01-01,230
+Melaka,Alor Gajah,assault,all,2016-01-01,115
+Melaka,Alor Gajah,assault,all,2017-01-01,80
+Melaka,Alor Gajah,assault,all,2018-01-01,67
+Melaka,Alor Gajah,assault,all,2019-01-01,64
+Melaka,Alor Gajah,assault,all,2020-01-01,66
+Melaka,Alor Gajah,assault,all,2021-01-01,68
+Melaka,Alor Gajah,assault,all,2022-01-01,55
+Melaka,Alor Gajah,assault,all,2023-01-01,48
+Melaka,Alor Gajah,assault,causing_injury,2016-01-01,30
+Melaka,Alor Gajah,assault,causing_injury,2017-01-01,23
+Melaka,Alor Gajah,assault,causing_injury,2018-01-01,28
+Melaka,Alor Gajah,assault,causing_injury,2019-01-01,30
+Melaka,Alor Gajah,assault,causing_injury,2020-01-01,41
+Melaka,Alor Gajah,assault,causing_injury,2021-01-01,41
+Melaka,Alor Gajah,assault,causing_injury,2022-01-01,23
+Melaka,Alor Gajah,assault,causing_injury,2023-01-01,16
+Melaka,Alor Gajah,assault,murder,2016-01-01,4
+Melaka,Alor Gajah,assault,murder,2017-01-01,1
+Melaka,Alor Gajah,assault,murder,2018-01-01,2
+Melaka,Alor Gajah,assault,murder,2019-01-01,1
+Melaka,Alor Gajah,assault,murder,2020-01-01,2
+Melaka,Alor Gajah,assault,murder,2021-01-01,0
+Melaka,Alor Gajah,assault,murder,2022-01-01,0
+Melaka,Alor Gajah,assault,murder,2023-01-01,2
+Melaka,Alor Gajah,assault,rape,2016-01-01,10
+Melaka,Alor Gajah,assault,rape,2017-01-01,9
+Melaka,Alor Gajah,assault,rape,2018-01-01,11
+Melaka,Alor Gajah,assault,rape,2019-01-01,8
+Melaka,Alor Gajah,assault,rape,2020-01-01,9
+Melaka,Alor Gajah,assault,rape,2021-01-01,10
+Melaka,Alor Gajah,assault,rape,2022-01-01,15
+Melaka,Alor Gajah,assault,rape,2023-01-01,16
+Melaka,Alor Gajah,assault,robbery_gang_armed,2016-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_armed,2017-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_armed,2018-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_armed,2019-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_armed,2020-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_armed,2021-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_armed,2022-01-01,1
+Melaka,Alor Gajah,assault,robbery_gang_armed,2023-01-01,0
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2016-01-01,58
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2017-01-01,34
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2018-01-01,19
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2019-01-01,15
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2020-01-01,10
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2021-01-01,5
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2022-01-01,9
+Melaka,Alor Gajah,assault,robbery_gang_unarmed,2023-01-01,12
+Melaka,Alor Gajah,assault,robbery_solo_armed,2016-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2017-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2018-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2019-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2020-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2021-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2022-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_armed,2023-01-01,0
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2016-01-01,13
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2017-01-01,13
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2018-01-01,7
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2019-01-01,10
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2020-01-01,4
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2021-01-01,12
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2022-01-01,7
+Melaka,Alor Gajah,assault,robbery_solo_unarmed,2023-01-01,2
+Melaka,Alor Gajah,property,all,2016-01-01,321
+Melaka,Alor Gajah,property,all,2017-01-01,296
+Melaka,Alor Gajah,property,all,2018-01-01,267
+Melaka,Alor Gajah,property,all,2019-01-01,277
+Melaka,Alor Gajah,property,all,2020-01-01,199
+Melaka,Alor Gajah,property,all,2021-01-01,181
+Melaka,Alor Gajah,property,all,2022-01-01,204
+Melaka,Alor Gajah,property,all,2023-01-01,237
+Melaka,Alor Gajah,property,break_in,2016-01-01,44
+Melaka,Alor Gajah,property,break_in,2017-01-01,75
+Melaka,Alor Gajah,property,break_in,2018-01-01,68
+Melaka,Alor Gajah,property,break_in,2019-01-01,67
+Melaka,Alor Gajah,property,break_in,2020-01-01,42
+Melaka,Alor Gajah,property,break_in,2021-01-01,57
+Melaka,Alor Gajah,property,break_in,2022-01-01,69
+Melaka,Alor Gajah,property,break_in,2023-01-01,96
+Melaka,Alor Gajah,property,theft_other,2016-01-01,66
+Melaka,Alor Gajah,property,theft_other,2017-01-01,39
+Melaka,Alor Gajah,property,theft_other,2018-01-01,36
+Melaka,Alor Gajah,property,theft_other,2019-01-01,58
+Melaka,Alor Gajah,property,theft_other,2020-01-01,61
+Melaka,Alor Gajah,property,theft_other,2021-01-01,50
+Melaka,Alor Gajah,property,theft_other,2022-01-01,84
+Melaka,Alor Gajah,property,theft_other,2023-01-01,87
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2016-01-01,7
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2017-01-01,8
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2018-01-01,3
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2019-01-01,2
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2020-01-01,4
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2021-01-01,2
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2022-01-01,3
+Melaka,Alor Gajah,property,theft_vehicle_lorry,2023-01-01,1
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2016-01-01,12
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2017-01-01,12
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2018-01-01,12
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2019-01-01,16
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2020-01-01,7
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2021-01-01,4
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2022-01-01,6
+Melaka,Alor Gajah,property,theft_vehicle_motorcar,2023-01-01,7
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2016-01-01,192
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2017-01-01,162
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2018-01-01,148
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2019-01-01,134
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2020-01-01,85
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2021-01-01,68
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2022-01-01,42
+Melaka,Alor Gajah,property,theft_vehicle_motorcycle,2023-01-01,46
+Melaka,Jasin,assault,all,2016-01-01,56
+Melaka,Jasin,assault,all,2017-01-01,67
+Melaka,Jasin,assault,all,2018-01-01,39
+Melaka,Jasin,assault,all,2019-01-01,43
+Melaka,Jasin,assault,all,2020-01-01,40
+Melaka,Jasin,assault,all,2021-01-01,43
+Melaka,Jasin,assault,all,2022-01-01,40
+Melaka,Jasin,assault,all,2023-01-01,33
+Melaka,Jasin,assault,causing_injury,2016-01-01,13
+Melaka,Jasin,assault,causing_injury,2017-01-01,19
+Melaka,Jasin,assault,causing_injury,2018-01-01,19
+Melaka,Jasin,assault,causing_injury,2019-01-01,22
+Melaka,Jasin,assault,causing_injury,2020-01-01,23
+Melaka,Jasin,assault,causing_injury,2021-01-01,26
+Melaka,Jasin,assault,causing_injury,2022-01-01,22
+Melaka,Jasin,assault,causing_injury,2023-01-01,16
+Melaka,Jasin,assault,murder,2016-01-01,4
+Melaka,Jasin,assault,murder,2017-01-01,1
+Melaka,Jasin,assault,murder,2018-01-01,1
+Melaka,Jasin,assault,murder,2019-01-01,0
+Melaka,Jasin,assault,murder,2020-01-01,1
+Melaka,Jasin,assault,murder,2021-01-01,1
+Melaka,Jasin,assault,murder,2022-01-01,0
+Melaka,Jasin,assault,murder,2023-01-01,1
+Melaka,Jasin,assault,rape,2016-01-01,8
+Melaka,Jasin,assault,rape,2017-01-01,17
+Melaka,Jasin,assault,rape,2018-01-01,5
+Melaka,Jasin,assault,rape,2019-01-01,1
+Melaka,Jasin,assault,rape,2020-01-01,8
+Melaka,Jasin,assault,rape,2021-01-01,7
+Melaka,Jasin,assault,rape,2022-01-01,9
+Melaka,Jasin,assault,rape,2023-01-01,7
+Melaka,Jasin,assault,robbery_gang_armed,2016-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2017-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2018-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2019-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2020-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2021-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2022-01-01,0
+Melaka,Jasin,assault,robbery_gang_armed,2023-01-01,0
+Melaka,Jasin,assault,robbery_gang_unarmed,2016-01-01,24
+Melaka,Jasin,assault,robbery_gang_unarmed,2017-01-01,22
+Melaka,Jasin,assault,robbery_gang_unarmed,2018-01-01,9
+Melaka,Jasin,assault,robbery_gang_unarmed,2019-01-01,15
+Melaka,Jasin,assault,robbery_gang_unarmed,2020-01-01,4
+Melaka,Jasin,assault,robbery_gang_unarmed,2021-01-01,7
+Melaka,Jasin,assault,robbery_gang_unarmed,2022-01-01,6
+Melaka,Jasin,assault,robbery_gang_unarmed,2023-01-01,8
+Melaka,Jasin,assault,robbery_solo_armed,2016-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2017-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2018-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2019-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2020-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2021-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2022-01-01,0
+Melaka,Jasin,assault,robbery_solo_armed,2023-01-01,0
+Melaka,Jasin,assault,robbery_solo_unarmed,2016-01-01,7
+Melaka,Jasin,assault,robbery_solo_unarmed,2017-01-01,8
+Melaka,Jasin,assault,robbery_solo_unarmed,2018-01-01,5
+Melaka,Jasin,assault,robbery_solo_unarmed,2019-01-01,5
+Melaka,Jasin,assault,robbery_solo_unarmed,2020-01-01,4
+Melaka,Jasin,assault,robbery_solo_unarmed,2021-01-01,2
+Melaka,Jasin,assault,robbery_solo_unarmed,2022-01-01,3
+Melaka,Jasin,assault,robbery_solo_unarmed,2023-01-01,1
+Melaka,Jasin,property,all,2016-01-01,198
+Melaka,Jasin,property,all,2017-01-01,191
+Melaka,Jasin,property,all,2018-01-01,191
+Melaka,Jasin,property,all,2019-01-01,198
+Melaka,Jasin,property,all,2020-01-01,133
+Melaka,Jasin,property,all,2021-01-01,119
+Melaka,Jasin,property,all,2022-01-01,124
+Melaka,Jasin,property,all,2023-01-01,155
+Melaka,Jasin,property,break_in,2016-01-01,52
+Melaka,Jasin,property,break_in,2017-01-01,53
+Melaka,Jasin,property,break_in,2018-01-01,60
+Melaka,Jasin,property,break_in,2019-01-01,57
+Melaka,Jasin,property,break_in,2020-01-01,60
+Melaka,Jasin,property,break_in,2021-01-01,40
+Melaka,Jasin,property,break_in,2022-01-01,54
+Melaka,Jasin,property,break_in,2023-01-01,69
+Melaka,Jasin,property,theft_other,2016-01-01,49
+Melaka,Jasin,property,theft_other,2017-01-01,61
+Melaka,Jasin,property,theft_other,2018-01-01,59
+Melaka,Jasin,property,theft_other,2019-01-01,75
+Melaka,Jasin,property,theft_other,2020-01-01,37
+Melaka,Jasin,property,theft_other,2021-01-01,44
+Melaka,Jasin,property,theft_other,2022-01-01,48
+Melaka,Jasin,property,theft_other,2023-01-01,60
+Melaka,Jasin,property,theft_vehicle_lorry,2016-01-01,4
+Melaka,Jasin,property,theft_vehicle_lorry,2017-01-01,3
+Melaka,Jasin,property,theft_vehicle_lorry,2018-01-01,3
+Melaka,Jasin,property,theft_vehicle_lorry,2019-01-01,2
+Melaka,Jasin,property,theft_vehicle_lorry,2020-01-01,0
+Melaka,Jasin,property,theft_vehicle_lorry,2021-01-01,0
+Melaka,Jasin,property,theft_vehicle_lorry,2022-01-01,0
+Melaka,Jasin,property,theft_vehicle_lorry,2023-01-01,0
+Melaka,Jasin,property,theft_vehicle_motorcar,2016-01-01,9
+Melaka,Jasin,property,theft_vehicle_motorcar,2017-01-01,3
+Melaka,Jasin,property,theft_vehicle_motorcar,2018-01-01,5
+Melaka,Jasin,property,theft_vehicle_motorcar,2019-01-01,5
+Melaka,Jasin,property,theft_vehicle_motorcar,2020-01-01,1
+Melaka,Jasin,property,theft_vehicle_motorcar,2021-01-01,2
+Melaka,Jasin,property,theft_vehicle_motorcar,2022-01-01,2
+Melaka,Jasin,property,theft_vehicle_motorcar,2023-01-01,4
+Melaka,Jasin,property,theft_vehicle_motorcycle,2016-01-01,84
+Melaka,Jasin,property,theft_vehicle_motorcycle,2017-01-01,71
+Melaka,Jasin,property,theft_vehicle_motorcycle,2018-01-01,64
+Melaka,Jasin,property,theft_vehicle_motorcycle,2019-01-01,59
+Melaka,Jasin,property,theft_vehicle_motorcycle,2020-01-01,35
+Melaka,Jasin,property,theft_vehicle_motorcycle,2021-01-01,33
+Melaka,Jasin,property,theft_vehicle_motorcycle,2022-01-01,20
+Melaka,Jasin,property,theft_vehicle_motorcycle,2023-01-01,22
+Melaka,Melaka Tengah,assault,all,2016-01-01,983
+Melaka,Melaka Tengah,assault,all,2017-01-01,695
+Melaka,Melaka Tengah,assault,all,2018-01-01,515
+Melaka,Melaka Tengah,assault,all,2019-01-01,353
+Melaka,Melaka Tengah,assault,all,2020-01-01,260
+Melaka,Melaka Tengah,assault,all,2021-01-01,200
+Melaka,Melaka Tengah,assault,all,2022-01-01,169
+Melaka,Melaka Tengah,assault,all,2023-01-01,229
+Melaka,Melaka Tengah,assault,causing_injury,2016-01-01,150
+Melaka,Melaka Tengah,assault,causing_injury,2017-01-01,134
+Melaka,Melaka Tengah,assault,causing_injury,2018-01-01,151
+Melaka,Melaka Tengah,assault,causing_injury,2019-01-01,112
+Melaka,Melaka Tengah,assault,causing_injury,2020-01-01,85
+Melaka,Melaka Tengah,assault,causing_injury,2021-01-01,103
+Melaka,Melaka Tengah,assault,causing_injury,2022-01-01,80
+Melaka,Melaka Tengah,assault,causing_injury,2023-01-01,76
+Melaka,Melaka Tengah,assault,murder,2016-01-01,5
+Melaka,Melaka Tengah,assault,murder,2017-01-01,5
+Melaka,Melaka Tengah,assault,murder,2018-01-01,10
+Melaka,Melaka Tengah,assault,murder,2019-01-01,4
+Melaka,Melaka Tengah,assault,murder,2020-01-01,3
+Melaka,Melaka Tengah,assault,murder,2021-01-01,3
+Melaka,Melaka Tengah,assault,murder,2022-01-01,5
+Melaka,Melaka Tengah,assault,murder,2023-01-01,10
+Melaka,Melaka Tengah,assault,rape,2016-01-01,42
+Melaka,Melaka Tengah,assault,rape,2017-01-01,43
+Melaka,Melaka Tengah,assault,rape,2018-01-01,35
+Melaka,Melaka Tengah,assault,rape,2019-01-01,13
+Melaka,Melaka Tengah,assault,rape,2020-01-01,36
+Melaka,Melaka Tengah,assault,rape,2021-01-01,24
+Melaka,Melaka Tengah,assault,rape,2022-01-01,35
+Melaka,Melaka Tengah,assault,rape,2023-01-01,53
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2016-01-01,2
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2017-01-01,1
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2018-01-01,1
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2019-01-01,0
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2020-01-01,0
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2021-01-01,0
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2022-01-01,0
+Melaka,Melaka Tengah,assault,robbery_gang_armed,2023-01-01,0
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2016-01-01,528
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2017-01-01,293
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2018-01-01,147
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2019-01-01,121
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2020-01-01,63
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2021-01-01,32
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2022-01-01,25
+Melaka,Melaka Tengah,assault,robbery_gang_unarmed,2023-01-01,54
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2016-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2017-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2018-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2019-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2020-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2021-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2022-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_armed,2023-01-01,0
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2016-01-01,256
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2017-01-01,219
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2018-01-01,171
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2019-01-01,103
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2020-01-01,73
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2021-01-01,38
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2022-01-01,24
+Melaka,Melaka Tengah,assault,robbery_solo_unarmed,2023-01-01,36
+Melaka,Melaka Tengah,property,all,2016-01-01,1991
+Melaka,Melaka Tengah,property,all,2017-01-01,1768
+Melaka,Melaka Tengah,property,all,2018-01-01,1721
+Melaka,Melaka Tengah,property,all,2019-01-01,1626
+Melaka,Melaka Tengah,property,all,2020-01-01,1096
+Melaka,Melaka Tengah,property,all,2021-01-01,699
+Melaka,Melaka Tengah,property,all,2022-01-01,705
+Melaka,Melaka Tengah,property,all,2023-01-01,755
+Melaka,Melaka Tengah,property,break_in,2016-01-01,448
+Melaka,Melaka Tengah,property,break_in,2017-01-01,439
+Melaka,Melaka Tengah,property,break_in,2018-01-01,463
+Melaka,Melaka Tengah,property,break_in,2019-01-01,557
+Melaka,Melaka Tengah,property,break_in,2020-01-01,385
+Melaka,Melaka Tengah,property,break_in,2021-01-01,218
+Melaka,Melaka Tengah,property,break_in,2022-01-01,252
+Melaka,Melaka Tengah,property,break_in,2023-01-01,263
+Melaka,Melaka Tengah,property,theft_other,2016-01-01,410
+Melaka,Melaka Tengah,property,theft_other,2017-01-01,348
+Melaka,Melaka Tengah,property,theft_other,2018-01-01,339
+Melaka,Melaka Tengah,property,theft_other,2019-01-01,460
+Melaka,Melaka Tengah,property,theft_other,2020-01-01,378
+Melaka,Melaka Tengah,property,theft_other,2021-01-01,282
+Melaka,Melaka Tengah,property,theft_other,2022-01-01,272
+Melaka,Melaka Tengah,property,theft_other,2023-01-01,282
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2016-01-01,14
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2017-01-01,16
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2018-01-01,14
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2019-01-01,14
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2020-01-01,9
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2021-01-01,1
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2022-01-01,5
+Melaka,Melaka Tengah,property,theft_vehicle_lorry,2023-01-01,6
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2016-01-01,149
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2017-01-01,97
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2018-01-01,87
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2019-01-01,70
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2020-01-01,51
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2021-01-01,23
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2022-01-01,18
+Melaka,Melaka Tengah,property,theft_vehicle_motorcar,2023-01-01,42
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2016-01-01,970
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2017-01-01,868
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2018-01-01,818
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2019-01-01,525
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2020-01-01,273
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2021-01-01,175
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2022-01-01,158
+Melaka,Melaka Tengah,property,theft_vehicle_motorcycle,2023-01-01,162
