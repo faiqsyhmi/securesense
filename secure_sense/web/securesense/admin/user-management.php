@@ -323,9 +323,6 @@ try {
                 </button>
             </form>
 
-            <a href="sync-firebase-users.php" class="action-btn">
-                <i class="fas fa-sync-alt"></i> Sync Users
-            </a>
             <a href="dashboard.php" class="secondary-btn">
                 <i class="fas fa-dashboard"></i> Dashboard
             </a>
@@ -378,25 +375,16 @@ try {
 
             <div class="stat-card">
                 <div class="stat-icon sync">
-                    <i class="fas fa-cloud-sync"></i>
+                    <i class="fas fa-sync-alt"></i>
                 </div>
                 <div class="stat-content">
-                    <h3><?= $syncStats['total_synced'] ?? 0 ?></h3>
-                    <p>App Synced</p>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-icon recent">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="stat-content">
-                    <h3><?= $syncStats['last_sync'] ? date('M j', strtotime($syncStats['last_sync'])) : 'Never' ?></h3>
+                    <h3><?= $firebaseSyncStats['last_firebase_sync'] ? date('M j', strtotime($firebaseSyncStats['last_firebase_sync'])) : 'Never' ?></h3>
                     <p>Last Sync</p>
+                    <small><?= $firebaseSyncStats['firebase_synced'] ?? 0 ?> users synced</small>
                 </div>
             </div>
 
-            <!-- Firebase Sync Stats Card INSIDE the stats-grid -->
+            <!-- Firebase Sync Stats Card -->
             <div class="stat-card">
                 <div class="stat-icon firebase">
                     <i class="fab fa-google"></i>
@@ -404,7 +392,7 @@ try {
                 <div class="stat-content">
                     <h3><?= $firebaseSyncStats['firebase_synced'] ?? 0 ?></h3>
                     <p>Firebase Synced</p>
-                    <small><?= $firebaseSyncStats['last_firebase_sync'] ? date('M j', strtotime($firebaseSyncStats['last_firebase_sync'])) : 'Never' ?></small>
+                    <small><?= $firebaseSyncStats['last_firebase_sync'] ? date('M j, Y H:i', strtotime($firebaseSyncStats['last_firebase_sync'])) : 'Never synced' ?></small>
                 </div>
             </div>
         </section>
@@ -559,7 +547,27 @@ try {
     </div>
 
     <style>
-        /* Additional styles for Firebase functionality */
+        /* Dark Blue Theme for User Management */
+        body {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .dashboard-header {
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+        }
+
+        .dashboard-header h1 {
+            color: #ffffff;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -568,10 +576,11 @@ try {
         }
 
         .stat-card {
-            background: white;
+            background: #1e293b;
+            border: 1px solid #334155;
             padding: 1.5rem;
             border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
             display: flex;
             align-items: center;
             gap: 1rem;
@@ -580,6 +589,7 @@ try {
 
         .stat-card:hover {
             transform: translateY(-2px);
+            background: #2d3748;
         }
 
         .stat-icon {
@@ -589,32 +599,32 @@ try {
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #e3f2fd;
-            color: #1976d2;
+            background: #3b82f6;
+            color: #ffffff;
             font-size: 1.5rem;
         }
 
-        .stat-icon.active { background: #e8f5e8; color: #4caf50; }
-        .stat-icon.sync { background: #fff3e0; color: #ff9800; }
-        .stat-icon.recent { background: #f3e5f5; color: #9c27b0; }
-        .stat-icon.firebase { background: #ffebee; color: #ea4335; }
+        .stat-icon.active { background: #10b981; color: #ffffff; }
+        .stat-icon.sync { background: #f59e0b; color: #ffffff; }
+        .stat-icon.recent { background: #8b5cf6; color: #ffffff; }
+        .stat-icon.firebase { background: #ea4335; color: #ffffff; }
 
         .stat-content h3 {
             margin: 0;
             font-size: 2rem;
             font-weight: bold;
-            color: #333;
+            color: #ffffff;
         }
 
         .stat-content p {
             margin: 0;
-            color: #666;
+            color: #cbd5e1;
             font-size: 0.9rem;
         }
 
         .stat-content small {
             font-size: 0.75rem;
-            color: #999;
+            color: #94a3b8;
         }
 
         .firebase-btn {
@@ -631,7 +641,7 @@ try {
             align-items: center;
             gap: 0.5rem;
             padding: 0.5rem 1rem;
-            background: #1976d2;
+            background: #3b82f6;
             color: white;
             text-decoration: none;
             border: none;
@@ -642,7 +652,7 @@ try {
         }
 
         .action-btn:hover {
-            background: #1565c0;
+            background: #2563eb;
         }
 
         .secondary-btn {
@@ -650,7 +660,7 @@ try {
             align-items: center;
             gap: 0.5rem;
             padding: 0.5rem 1rem;
-            background: #666;
+            background: #6b7280;
             color: white;
             text-decoration: none;
             border: none;
@@ -661,15 +671,33 @@ try {
         }
 
         .secondary-btn:hover {
-            background: #555;
+            background: #4b5563;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
         }
 
         .filters-section {
-            background: white;
+            background: #1e293b;
+            border: 1px solid #334155;
             padding: 1.5rem;
             border-radius: 12px;
             margin-bottom: 2rem;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
         }
 
         .filters-form {
@@ -690,40 +718,53 @@ try {
             left: 12px;
             top: 50%;
             transform: translateY(-50%);
-            color: #666;
+            color: #94a3b8;
         }
 
         .search-group input {
             width: 100%;
             padding: 0.5rem 0.5rem 0.5rem 2.5rem;
-            border: 2px solid #e0e0e0;
+            border: 2px solid #475569;
             border-radius: 6px;
             font-size: 0.9rem;
+            background: #334155;
+            color: #ffffff;
+        }
+
+        .search-group input::placeholder {
+            color: #94a3b8;
         }
 
         .search-group input:focus {
             outline: none;
-            border-color: #1976d2;
+            border-color: #3b82f6;
         }
 
         select {
             padding: 0.5rem;
-            border: 2px solid #e0e0e0;
+            border: 2px solid #475569;
             border-radius: 6px;
             font-size: 0.9rem;
-            background: white;
+            background: #334155;
+            color: #ffffff;
         }
 
         select:focus {
             outline: none;
-            border-color: #1976d2;
+            border-color: #3b82f6;
+        }
+
+        select option {
+            background: #334155;
+            color: #ffffff;
         }
 
         .user-list {
-            background: white;
+            background: #1e293b;
+            border: 1px solid #334155;
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
         }
 
         .table-wrapper {
@@ -738,13 +779,21 @@ try {
         th, td {
             padding: 1rem;
             text-align: left;
-            border-bottom: 1px solid #e0e0e0;
+            border-bottom: 1px solid #334155;
         }
 
         th {
-            background: #f5f5f5;
+            background: #0f172a;
             font-weight: 600;
-            color: #333;
+            color: #ffffff;
+        }
+
+        td {
+            color: #cbd5e1;
+        }
+
+        tbody tr:hover {
+            background: #2d3748;
         }
 
         .user-info {
@@ -764,7 +813,7 @@ try {
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background: #1976d2;
+            background: #3b82f6;
             color: white;
             display: flex;
             align-items: center;
@@ -783,13 +832,15 @@ try {
         }
 
         .status-badge.active {
-            background: #e8f5e8;
-            color: #4caf50;
+            background: #064e3b;
+            color: #10b981;
+            border: 1px solid #10b981;
         }
 
         .status-badge.inactive {
-            background: #ffebee;
-            color: #f44336;
+            background: #7f1d1d;
+            color: #ef4444;
+            border: 1px solid #ef4444;
         }
 
         .action-buttons {
@@ -810,22 +861,23 @@ try {
             height: 32px;
         }
 
-        .btn-success { background: #4caf50; color: white; }
-        .btn-warning { background: #ff9800; color: white; }
-        .btn-info { background: #2196f3; color: white; }
-        .btn-danger { background: #f44336; color: white; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-warning { background: #f59e0b; color: white; }
+        .btn-info { background: #3b82f6; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
 
         .btn-small:hover { opacity: 0.8; }
 
         .no-data {
             text-align: center;
             padding: 3rem;
-            color: #666;
+            color: #94a3b8;
+            background: #1e293b;
         }
 
         .no-data i {
             font-size: 3rem;
-            color: #ccc;
+            color: #475569;
             margin-bottom: 1rem;
         }
 
@@ -834,9 +886,19 @@ try {
         }
 
         .text-muted {
-            color: #999;
+            color: #94a3b8;
         }
 
+        code {
+            background: #334155;
+            color: #e2e8f0;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+
+        /* Modal Styles */
         .modal {
             display: none;
             position: fixed;
@@ -845,31 +907,38 @@ try {
             top: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0,0,0,0.5);
+            background-color: rgba(0,0,0,0.7);
         }
 
         .modal-content {
-            background-color: white;
+            background-color: #1e293b;
+            border: 1px solid #334155;
             margin: 5% auto;
             padding: 2rem;
             border-radius: 12px;
             width: 90%;
             max-width: 600px;
             position: relative;
+            color: #ffffff;
+        }
+
+        .modal-content h2 {
+            color: #ffffff;
+            margin-top: 0;
         }
 
         .close {
             position: absolute;
             right: 1rem;
             top: 1rem;
-            color: #666;
+            color: #94a3b8;
             font-size: 1.5rem;
             font-weight: bold;
             cursor: pointer;
         }
 
         .close:hover {
-            color: #000;
+            color: #ffffff;
         }
 
         .user-detail-grid {
@@ -881,12 +950,53 @@ try {
 
         .detail-item {
             padding: 0.75rem;
-            background: #f8f9fa;
+            background: #334155;
+            border: 1px solid #475569;
             border-radius: 6px;
+            color: #e2e8f0;
+        }
+
+        .detail-item strong {
+            color: #ffffff;
         }
 
         .detail-item.full-width {
             grid-column: 1 / -1;
+        }
+
+        .detail-item pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+            overflow-x: auto;
+            font-size: 0.8rem;
+        }
+
+        /* Success/Error Messages */
+        .success-message {
+            background: #064e3b;
+            border: 1px solid #10b981;
+            color: #ffffff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .error-message {
+            background: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #ffffff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         @media (max-width: 768px) {
@@ -907,6 +1017,14 @@ try {
             
             .stats-grid {
                 grid-template-columns: 1fr;
+            }
+            
+            .table-wrapper {
+                font-size: 0.8rem;
+            }
+            
+            th, td {
+                padding: 0.5rem;
             }
         }
     </style>

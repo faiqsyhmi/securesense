@@ -19,92 +19,6 @@ if (time() - $_SESSION['last_activity'] > 1800) {
 }
 $_SESSION['last_activity'] = time();
 
-// Handle Firebase sync
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sync_firebase'])) {
-    try {
-        // Firebase configuration
-        $firebaseConfig = [
-            'apiKey' => 'AIzaSyDv4biy_nPm2e_iCi4fKKa3tolEvsL68vE',
-            'projectId' => 'sense-a3db3'
-        ];
-        
-        $conn = getDbConnection();
-        $syncedCount = 0;
-        $errorCount = 0;
-        
-        // Get users from Firestore using REST API
-        $url = "https://firestore.googleapis.com/v1/projects/{$firebaseConfig['projectId']}/databases/(default)/documents/users?key={$firebaseConfig['apiKey']}
-        ";
-        
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPGET => true,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json']
-        ]);
-        
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        
-        if ($httpCode !== 200) {
-            throw new Exception("Firebase API Error: HTTP $httpCode");
-        }
-        
-        $data = json_decode($response, true);
-        
-        if (isset($data['documents']) && !empty($data['documents'])) {
-            foreach ($data['documents'] as $doc) {
-                try {
-                    $uid = basename($doc['name']);
-                    $fields = $doc['fields'] ?? [];
-                    
-                    $name = $fields['name']['stringValue'] ?? 'Unknown User';
-                    $email = $fields['email']['stringValue'] ?? null;
-                    $phone = $fields['phoneNumber']['stringValue'] ?? null;
-                    
-                    // Insert/update user in database
-                    $stmt = $conn->prepare("
-                        INSERT INTO users (uid, name, email, phone_number, is_active, created_at, updated_at, last_sync_at)
-                        VALUES (?, ?, ?, ?, 1, NOW(), NOW(), NOW())
-                        ON DUPLICATE KEY UPDATE
-                            name = VALUES(name),
-                            email = VALUES(email),
-                            phone_number = VALUES(phone_number),
-                            updated_at = VALUES(updated_at),
-                            last_sync_at = VALUES(last_sync_at)
-                    ");
-                    
-                    $stmt->execute([$uid, $name, $email, $phone]);
-                    $syncedCount++;
-                } catch (Exception $e) {
-                    $errorCount++;
-                    error_log("Error syncing user: " . $e->getMessage());
-                }
-            }
-        }
-        
-        // Log the sync operation
-        $logStmt = $conn->prepare("
-            INSERT INTO sync_logs (sync_type, total_records, synced_records, error_records, sync_timestamp)
-            VALUES ('firebase_dashboard_sync', ?, ?, ?, NOW())
-        ");
-        $logStmt->execute([count($data['documents'] ?? []), $syncedCount, $errorCount]);
-        
-        $successMessage = "Firebase sync completed! $syncedCount users synced successfully.";
-        if ($errorCount > 0) {
-            $successMessage .= " ($errorCount errors occurred)";
-        }
-        
-    } catch (Exception $e) {
-        error_log("Firebase sync error: " . $e->getMessage());
-        $errorMessage = "Firebase sync failed: " . $e->getMessage();
-    }
-}
-
 // Handle CSV file upload
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['crime_csv'])) {
     try {
@@ -193,12 +107,11 @@ try {
     // Sync statistics
     $totalSyncs = $conn->query("SELECT COUNT(*) FROM sync_logs")->fetchColumn() ?: 0;
     $lastSync = $conn->query("SELECT MAX(sync_timestamp) FROM sync_logs")->fetchColumn();
-    $firebaseSyncs = $conn->query("SELECT COUNT(*) FROM sync_logs WHERE sync_type LIKE '%firebase%'")->fetchColumn() ?: 0;
     
 } catch(PDOException $e) {
     error_log("Dashboard error: ".$e->getMessage());
     $dashboardError = "Unable to load dashboard data";
-    $usersCount = $activeUsersCount = $crimeDataCount = $totalSyncs = $firebaseSyncs = 0;
+    $usersCount = $activeUsersCount = $crimeDataCount = $totalSyncs = 0;
     $recentUsers = $recentCrimeData = [];
     $lastSync = null;
 }
@@ -217,13 +130,6 @@ try {
     <header class="dashboard-header">
         <h1><i class="fas fa-tachometer-alt"></i> SecureSense Admin Dashboard</h1>
         <div class="header-actions">
-            <!-- Firebase Sync Button -->
-            <form method="POST" style="display: inline;">
-                <button type="submit" name="sync_firebase" class="action-btn firebase-btn" title="Sync users from Firebase">
-                    <i class="fab fa-google"></i> Sync Firebase
-                </button>
-            </form>
-            
             <a href="user-management.php" class="action-btn">
                 <i class="fas fa-users"></i> Manage Users
             </a>
@@ -290,12 +196,12 @@ try {
             </div>
             
             <div class="stat-card">
-                <div class="stat-icon firebase">
-                    <i class="fab fa-google"></i>
+                <div class="stat-icon database">
+                    <i class="fas fa-database"></i>
                 </div>
                 <div class="stat-content">
-                    <h3><?= $firebaseSyncs ?></h3>
-                    <p>Firebase Syncs</p>
+                    <h3><?= ($usersCount + $crimeDataCount) ?></h3>
+                    <p>Total Records</p>
                 </div>
             </div>
         </section>
@@ -331,7 +237,7 @@ try {
                         <div class="no-data">
                             <i class="fas fa-users"></i>
                             <p>No users found</p>
-                            <small>Sync users from Firebase to get started</small>
+                            <small>Add users manually to get started</small>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -399,22 +305,20 @@ try {
                     <p>Import crime statistics from CSV files</p>
                 </button>
                 
-                <form method="POST" style="display: contents;">
-                    <button type="submit" name="sync_firebase" class="quick-action-card firebase-action">
-                        <div class="action-icon">
-                            <i class="fab fa-google"></i>
-                        </div>
-                        <h3>Sync Firebase</h3>
-                        <p>Sync user data from Firebase Firestore</p>
-                    </button>
-                </form>
-                
-                <a href="sync-firebase-users.php" class="quick-action-card">
+                <a href="analytics.php" class="quick-action-card">
                     <div class="action-icon">
-                        <i class="fas fa-sync-alt"></i>
+                        <i class="fas fa-chart-pie"></i>
                     </div>
-                    <h3>Sync Logs</h3>
-                    <p>View synchronization history and logs</p>
+                    <h3>Analytics</h3>
+                    <p>View detailed analytics and reports</p>
+                </a>
+                
+                <a href="feedback.php" class="quick-action-card">
+                    <div class="action-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <h3>Feedback</h3>
+                    <p>View and manage user feedback</p>
                 </a>
             </div>
         </section>
@@ -447,7 +351,7 @@ try {
     </main>
 
     <style>
-        /* Enhanced Dashboard Styles */
+        /* Enhanced Dashboard Styles - Dark Blue Theme */
         .header-actions {
             display: flex;
             gap: 0.75rem;
@@ -462,10 +366,11 @@ try {
         }
         
         .stat-card {
-            background: white;
+            background: #1e293b;
+            border: 1px solid #334155;
             padding: 1.5rem;
             border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
             display: flex;
             align-items: center;
             gap: 1rem;
@@ -474,6 +379,7 @@ try {
         
         .stat-card:hover {
             transform: translateY(-2px);
+            background: #2d3748;
         }
         
         .stat-icon {
@@ -483,31 +389,31 @@ try {
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #e3f2fd;
-            color: #1976d2;
+            background: #3b82f6;
+            color: #ffffff;
             font-size: 1.5rem;
         }
         
-        .stat-icon.active { background: #e8f5e8; color: #4caf50; }
-        .stat-icon.sync { background: #fff3e0; color: #ff9800; }
-        .stat-icon.firebase { background: #ffebee; color: #ea4335; }
+        .stat-icon.active { background: #10b981; color: #ffffff; }
+        .stat-icon.sync { background: #f59e0b; color: #ffffff; }
+        .stat-icon.database { background: #8b5cf6; color: #ffffff; }
         
         .stat-content h3 {
             margin: 0;
             font-size: 2rem;
             font-weight: bold;
-            color: #333;
+            color: #ffffff;
         }
         
         .stat-content p {
             margin: 0;
-            color: #666;
+            color: #cbd5e1;
             font-size: 0.9rem;
         }
         
         .stat-content small {
             font-size: 0.75rem;
-            color: #999;
+            color: #94a3b8;
         }
         
         .data-tables {
@@ -518,10 +424,11 @@ try {
         }
         
         .table-container {
-            background: white;
+            background: #1e293b;
+            border: 1px solid #334155;
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
         }
         
         .table-header {
@@ -529,18 +436,45 @@ try {
             justify-content: space-between;
             align-items: center;
             padding: 1.5rem;
-            background: #f8f9fa;
-            border-bottom: 1px solid #e0e0e0;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
         }
         
         .table-header h2 {
             margin: 0;
-            color: #333;
+            color: #ffffff;
             font-size: 1.1rem;
         }
         
+        .table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table-wrapper thead {
+            background: #334155;
+        }
+        
+        .table-wrapper th {
+            padding: 1rem;
+            text-align: left;
+            color: #ffffff;
+            font-weight: 600;
+            border-bottom: 1px solid #475569;
+        }
+        
+        .table-wrapper td {
+            padding: 1rem;
+            color: #cbd5e1;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .table-wrapper tbody tr:hover {
+            background: #2d3748;
+        }
+        
         .view-all-btn {
-            background: #1976d2;
+            background: #3b82f6;
             color: white;
             padding: 0.5rem 1rem;
             border-radius: 6px;
@@ -554,28 +488,34 @@ try {
         }
         
         .view-all-btn:hover {
-            background: #1565c0;
+            background: #2563eb;
         }
         
         .no-data {
             text-align: center;
             padding: 3rem 1rem;
-            color: #666;
+            color: #94a3b8;
+            background: #1e293b;
         }
         
         .no-data i {
             font-size: 2rem;
-            color: #ccc;
+            color: #475569;
             margin-bottom: 0.5rem;
         }
         
         .count-badge {
-            background: #e3f2fd;
-            color: #1976d2;
+            background: #3b82f6;
+            color: #ffffff;
             padding: 0.25rem 0.5rem;
             border-radius: 12px;
             font-size: 0.8rem;
             font-weight: 600;
+        }
+        
+        .quick-actions h2 {
+            color: #ffffff;
+            margin-bottom: 1.5rem;
         }
         
         .actions-grid {
@@ -585,10 +525,11 @@ try {
         }
         
         .quick-action-card {
-            background: white;
+            background: #1e293b;
+            border: 1px solid #334155;
             padding: 2rem;
             border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
             text-decoration: none;
             color: inherit;
             border: none;
@@ -600,19 +541,15 @@ try {
         
         .quick-action-card:hover {
             transform: translateY(-2px);
-        }
-        
-        .quick-action-card.firebase-action {
-            background: linear-gradient(135deg, #ffebee 0%, #ffffff 100%);
-            border: 2px solid #ea4335;
+            background: #2d3748;
         }
         
         .action-icon {
             width: 60px;
             height: 60px;
             border-radius: 50%;
-            background: #e3f2fd;
-            color: #1976d2;
+            background: #3b82f6;
+            color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -620,30 +557,77 @@ try {
             margin: 0 auto 1rem;
         }
         
-        .firebase-action .action-icon {
-            background: #ffebee;
-            color: #ea4335;
-        }
-        
         .quick-action-card h3 {
             margin: 0 0 0.5rem;
-            color: #333;
+            color: #ffffff;
             font-size: 1.1rem;
         }
         
         .quick-action-card p {
             margin: 0;
-            color: #666;
+            color: #cbd5e1;
             font-size: 0.9rem;
         }
         
-        .firebase-btn {
-            background: #ea4335 !important;
-            color: white !important;
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
         }
         
-        .firebase-btn:hover {
-            background: #d32f2f !important;
+        .modal-content {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            margin: 15% auto;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            color: #ffffff;
+        }
+        
+        .modal-content h2 {
+            color: #ffffff;
+            margin-top: 0;
+        }
+        
+        .close {
+            color: #94a3b8;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #ffffff;
+        }
+        
+        .form-group label {
+            color: #ffffff;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 0.75rem;
+            background: #334155;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            color: #ffffff;
+        }
+        
+        .hint {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
         }
         
         .modal-actions {
@@ -654,7 +638,7 @@ try {
         }
         
         .submit-btn {
-            background: #4caf50;
+            background: #10b981;
             color: white;
             padding: 0.75rem 1.5rem;
             border: none;
@@ -665,8 +649,12 @@ try {
             gap: 0.5rem;
         }
         
+        .submit-btn:hover {
+            background: #059669;
+        }
+        
         .cancel-btn {
-            background: #666;
+            background: #6b7280;
             color: white;
             padding: 0.75rem 1.5rem;
             border: none;
@@ -675,6 +663,29 @@ try {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
+        }
+        
+        .cancel-btn:hover {
+            background: #4b5563;
+        }
+        
+        /* Success/Error Messages */
+        .success-message {
+            background: #064e3b;
+            border: 1px solid #10b981;
+            color: #ffffff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .error-message {
+            background: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #ffffff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
         }
         
         @media (max-width: 768px) {
