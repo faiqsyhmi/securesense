@@ -329,50 +329,52 @@ LIST OF ATTACHMENTS	XIII
 CHAPTER 1: INTRODUCTION	1
 1.1	Introduction	1
 1.2	Problem Statements	1
-1.3	Objectives	1
+1.3	Objectives	2
 1.4	Scope	2
 1.4.1	Core Functionalities	2
-1.4.2	Platform Focus	3
-1.4.3	Secondary Features	3
-1.4.4	Testing and optimization of the application's performance, battery consumption and user experience through rigorous testing and feedback collection.	3
-1.4.5	Documentation of the development process, technical architecture, challenges faced and solutions implemented.	3
-1.5	Project Significance	3
-1.5.1	Real-Time Emergency Response	3
-1.5.2	Localized Safety Insights	4
-1.5.3	Proactive Safety Alerts	4
-1.5.4	Optimized Performance	4
-1.5.5	Scalable Architecture	4
-1.5.6	Comprehensive Documentation	4
-1.6	Expected Output	5
-1.7	Conclusion	5
-CHAPTER 2: LITERATURE REVIEW AND PROJECT METHODOLOGY	6
-2.1	Introduction	6
-2.2	Facts and findings	6
-2.3	Project Methodology	6
-2.4	Project Requirements	6
-2.5	Project Schedule and Milestones	6
-2.6	Conclusion	6
-CHAPTER 3: ANALYSIS	7
-3.1	Introduction	7
-3.2	Problem Analysis	7
-3.3	Requirement analysis	7
-3.4	Conclusion	7
-CHAPTER 4: DESIGN	8
-4.1	Introduction	8
-4.2	High-Level Design	8
-4.3	Detailed Design	8
-4.4	Conclusion	8
-CHAPTER 5: IMPLEMENTATION	9
-5.1	About List of Tables	9
-5.2	About List of Figures	9
-5.3	About List of Figures	9
-5.4	About List of Figures	9
-5.5	About List of Figures	9
-CHAPTER 6: TESTING	11
-6.1	About References	11
-CHAPTER 7: PROJECT CONCLUSION	12
-7.1	Wrap-Up	12
-REFERENCES	13
+1.4.2	Platform Focus	4
+1.4.3	Secondary Features	4
+1.4.4	Testing and optimization	4
+1.4.5	Documentation	5
+1.5	Project Significance	5
+1.6	Expected Output	6
+1.7	Conclusion	6
+CHAPTER 2: LITERATURE REVIEW AND PROJECT METHODOLOGY	7
+2.1	Introduction	7
+2.2	Facts and findings	7
+2.2.1	Domain	7
+2.2.2	Existing System	7
+2.2.3	Technique	8
+2.3	Project Methodology	8
+2.4	Project Requirements	10
+2.4.1	Software Requirements	10
+2.4.2	Hardware Requirements	13
+2.4.3	Other Requirements	13
+2.5	Project Schedule and Milestones	14
+2.6	Conclusion	15
+CHAPTER 3: ANALYSIS	16
+3.1	Introduction	16
+3.2	Problem Analysis	17
+3.2.1	Overview of the Current System	17
+3.2.2	Overview of the Proposed System	18
+3.3	Requirement analysis	19
+3.3.1	Data Requirements	19
+3.3.2	Functional Requirements	29
+3.3.3	Non-functional Requirements	30
+3.3.4	Sequence Diagram	31
+3.4	Conclusion	40
+CHAPTER 4: DESIGN	41
+4.1	Introduction	41
+4.2	High-Level Design	41
+4.2.1	System Architecture	41
+4.2.2	User Interface Design	43
+4.2.3	Database Design	65
+4.2.3.2	Logical Database Design	66
+4.3	Detailed Design	67
+4.3.1	Software Design	67
+4.3.2	Physical Database Design	67
+4.4	Conclusion	67
+REFERENCES	68
 
 
 
@@ -386,7 +388,17 @@ LIST OF TABLES
 
 
 PAGE
-Table 3.1: Table Example	5
+Table 3.1	20
+Table 3.2	21
+Table 3.3	22
+Table 3.4	23
+Table 3.5	24
+Table 3.6	25
+Table 3.7	26
+Table 3.8	27
+Table 3.9	28
+Table 3.10	29
+Table 3.11	30
 
 
 
@@ -408,11 +420,16 @@ LIST OF FIGURES
 
 
 PAGE
-Figure 2.1: Caption Window	3
-Figure 2.2:  Caption Numbering Window	4
-Figure 2.3: Example Figure with citation from a book  (Pike, 2008. Used with permission)	4
-Figure 4.1: How to update Table of Contents in this template	7
-Figure 4.2: Updating the whole list	7
+Figure 2.1	8
+Figure 2.2	10
+Figure 2.3	10
+Figure 2.4	11
+Figure 2.5	11
+Figure 2.6	12
+Figure 2.7	12
+Figure 2.8	12
+Figure 2.9	15
+Figure 3.1	18
 
 
 
@@ -476,13 +493,34 @@ d. To provide Real-Time Alerts and Notifications: Leverage push notifications fo
 1.4 Scope 
       The scope of the SecureSense project is defined as follows:
 1.4.1 Core Functionalities
-a. Development of a panic button system that sends real-time location data and notifications to pre-selected emergency contacts.
-b. Real-time location sharing during emergencies.
-c. Static geofencing alerts for user's safe place.
-d. Integration of public data sources such as crime statistics by different areas.
-e. Firebase backend setup for real-time database management, authentication and push notifications.
-f. User authentication and profile management.
-g. Battery optimization to ensure minimal impact on device performance.
+      a.  User Management & Authentication
+* User registration and profile management
+* Secure authentication with token-based access
+      b.  Location-Based Services
+* Real-time location tracking and accuracy monitoring
+* Location history and timestamp logging
+* Saved places management with geolocation data
+      c. Crime Data Management
+* Crime incident recording and categorization
+* Crime statistics by state, district and type
+* Crime trend analysis and reporting
+* Data visualization and insights
+      d. Safety Alert System
+* SOS emergency alert generation and management
+* Real-time alert broadcasting via notification.
+* Location-based alert targeting
+* Alert history and tracking
+      e. Notification System
+* Targeted notification based on location/user preferences.
+* Notification history and read status tracking
+* Emergency broadcast capabilities
+      f. Social Features
+* Friend/contact management
+* Location sharing among trusted contacts
+      g. Feedback & Reporting
+* User feedback collection and management
+* System improvement suggestions
+
 1.4.2 Platform Focus
       The initial development will target Android as the primary platform. Cross-platform compatibility such as iOS and web will be considered only after completing the core features.
 1.4.3 Secondary Features
@@ -527,11 +565,14 @@ Chapter 2:  LITERATURE REVIEW AND PROJECT METHODOLOGY
 2.3 Project Methodology
       The SecureSense application development process follows the Agile methodology for efficiently handling the challenging requirements associated with personal safety software applications. The Agile methodology's continuous and step-by-step allows the project to progress through constant user feedback, often testing and suited planning, ensures the application stays aligned with the expectations of users and modern technology.
       
+Figure 2.1 Agile Methodology Illustration
+      
       Sprints are brief periods of two to three weeks which set up the development process. Each sprint involves the design, development and testing of certain features like the panic button, geofencing alerts, AI-based anomaly detection and integration of localized crime data. For a safety-focused program, this circular process makes it easier to identify problems early and quickly implement fixes.
       User stories, representing real-world scenarios and user requirements, form the basis of the project backlog. These stories are prioritized and refined regularly to reflect changing priorities and stakeholder input. Daily stand-up meetings promote open communication within the development team, enabling swift resolution of challenges and alignment on sprint goals.
       To maintain high quality and reliability, continuous integration and automated testing are employed throughout the development lifecycle. This ensures that new code integrates smoothly with existing functionality and that critical safety features perform as intended.
       At the end of each sprint, sprint reviews are conducted to demonstrate progress and gather stakeholder feedback, while retrospectives allow the team to reflect on the process and identify opportunities for improvement. This continuous feedback loop fosters a culture of quality and responsiveness.
       Adopting Agile for SecureSense aligns with current research demonstrating that agile methods, when adapted with appropriate safety assurance activities such as continuous safety analysis and traceability, can effectively support the development of safety-critical systems (Douglass, 2012[7]; Wang & Wagner[8], 2016; Enquobahrie et al., 2011[9]). These studies emphasize that Agile's iterative nature complements the rigorous quality and safety demands of critical applications, making it an ideal methodology for SecureSense.
+      
       
       
 2.4 Project Requirements
@@ -544,12 +585,16 @@ b. Language: Flutter is the primary framework for developing the mobile app's us
 c. Database: Firebase services including Authentication, Cloud Messaging, Firestore Database, and Storage are utilized to manage user data securely, send real-time notifications, and store application data efficiently.
    
 d. Documentation and Version Control Tools:  Tools for maintaining project documentation and version control such as Microsoft Word, Git and GitHub are needed to do project documentation, manage codebase changes and track progress with project supervisor.
-  
 e. API Integration: The SecureSense application utilizes several APIs to enhance functionality and user experience. Google Maps API provides interactive maps, location markers, and geofencing features essential for real-time safety alerts. Google Sign-In API enables secure and convenient user authentication. Geolocator API accesses precise device location data, while Device Sensors API gathers motion and environmental data for anomaly detection. Vibration API and Camera API support emergency signaling and evidence capture. Local Notifications API manages timely alert delivery, URL Launcher API allows opening external links, and Audio Player API handles playback of audio alerts.
 
 f. Localhost Hosting: XAMPP provides a local server environment to develop and test the web components of the project, enabling PHP, MySQL, and Apache services on the developer's machine.
 
 g. Design Tools: Draw.io is used to create flowcharts, database designs, and system architecture diagrams, helping visualize and plan the structure and workflow of the SecureSense application.
+
+            			 Figure 2.8: Logo of Draw.io
+      
+      
+      
 
 2.4.2 Hardware Requirements
 a. Android Smartphones: Devices equipped with GPS and accelerometer sensors are essential for location tracking, anomaly detection and running the SecureSense application.
@@ -560,6 +605,10 @@ e. USB Cables: Required for connecting smartphones to the development workstatio
 f. Peripherals (Mouse, Keyboard and Monitor): Standard input/output devices that facilitate efficient software development and testing workflows.
 2.4.3 Other Requirements
 a. Access to Malaysian Public Data Sources: The project requires access to Malaysia's open public data portal, data.gov.my to obtain real-time and localized datasets such as crime data and crime statistics. 
+      
+      
+      
+      
 2.5 Project Schedule and Milestones
       The SecureSense project will be completed within 14 weeks, focusing on thorough development, testing, and documentation. Since this is a final year project, deployment to app stores is not required. Instead, emphasis will be placed on delivering a fully functional prototype and comprehensive project documentation.
       The following is Stage-by-Stage Activities for my project:
@@ -570,6 +619,7 @@ d. Integration and Testing (Weeks 10-12): Integrate all modules and APIs into a 
 e. Finalization and Documentation (Weeks 13-14): Prepare final project report, user manual and presentation materials. Conduct project demonstration and evaluation with supervisor and evaluator. 
 
 
+Figure 2.9: Project Schedule and Milestones
 
 
 2.6 Conclusion
@@ -590,37 +640,217 @@ Chapter 3:  ANALYSIS
       Overall, this chapter establishes a clear understanding of the problem domain and system needs, forming a solid foundation for the design and development phases. The next step will be to create detailed models and plans based on this analysis.
       
 3.2 Problem Analysis
+3.2.1 Overview of the Current System
 a. Current System Scenario: Many existing safety applications provide basic features such as location sharing or emergency contact access but lack comprehensive real-time crime data integration, AI-driven anomaly detection, and efficient emergency response mechanisms. For example, reports by cybersecurity firms or safety technology analysts often review the state of personal safety apps, noting that many rely on manual triggers and basic location sharing without integrating AI or public crime data[10].
-b. System Flow Visualization: To visualize the current system flows, Data Flow Diagrams (DFD) will be used to show how user data (location, sensor inputs) is collected, processed and alerts are generated. Additionally, Use Case diagrams will illustrate user interactions such as triggering panic alerts or receiving notifications. These diagrams will highlight the linear and isolated nature of current systems without centralized real-time crime data or AI analytics.
+b. System Flow Visualization: To visualize the current system flows, sequence diagram will be used to show how user data (location, sensor inputs) is collected, processed and alerts are generated. Additionally, Use Case diagrams will illustrate user interactions such as triggering panic alerts or receiving notifications. These diagrams will highlight the linear and isolated nature of current systems without centralized real-time crime data or AI analytics.
 c. Detailed Problem Explanation: The problem statements from Chapter 1 are revisited: lack of awareness of local crime trends, absence of real-time anomaly detection such as falls, no integrated AI and data processing platform, and delays in emergency communication due to traditional methods. These issues leave users vulnerable in critical situations, underscoring the need for SecureSense's advanced functionalities.
+
+
+3.2.2 Overview of the Proposed System
       
       
-      
-      
+   Figure 3.1 Use Case of the Proposed System
+
+
 3.3 Requirement analysis
 3.3.1 Data Requirements
-      Input Data: User location (GPS), accelerometer data for movement detection, public crime statistics by area, user profile and emergency contacts.
-      Output Data: Real-time alerts and notifications, anomaly detection alerts, crime trend insights, panic button activation signals.
-      Internal Storage: User profiles, historical movement and anomaly logs, cached crime data for offline access, authentication credentials.
-      A Data Model or Data Dictionary will be created to define these data elements and their relationships.
+      The Secure Sense system relies on a robust and well-structured data model to support its core safety and notification features. The data requirements encompass all the essential collections/entities needed to capture, store, and manage user information, real-time locations, social connections, alerts, notifications, feedback, crime data, and administrative operations. Each collection is designed to ensure data integrity, security, and efficient retrieval for both users and administrators.
+      All collections use unique identifiers (UUIDs) for primary keys to ensure data integrity and support scalable, distributed storage. Sensitive data such as user credentials and locations is securely stored and transmitted, following best practices for encryption and privacy. Relationships between collections are maintained via foreign keys, ensuring data consistency and enabling rich, relational queries. The model is designed for scalability and maintainability, supporting future expansion and integration with external data sources such as law enforcement crime feeds.
+      Thus, the data requirements for Secure Sense are designed to provide a secure, reliable, and efficient foundation for all system functionalities, prioritizing user safety, privacy and seamless user experience.
+      
+      
+      
+      
+      
+      
+      
+a. User
+Stores all fundamental information about users, including identity, contact details, account status, and metadata for authentication and notifications. This collection enables secure access, personalization, and targeted communication.
+Field NameData TypeData FormatDescriptionuidStringUUIDUnique identifier for the usernameStringXxxxxxFull name of the useremailStringXxxxxxUser's email addressphoneNumberStringXxxxxxUser's contact numberstatusStringActive/InactiveAccount status of the useraccountStatusStringActive/LockedCurrent state of the accountfcmTokenStringXxxxxxToken for push notificationscreatedAtTimestampYYYY-MM-DD HH:MM:SSAccount creation datetimeupdatedAtTimestampYYYY-MM-DD HH:MM:SSLast update datetime
+Table 3.1: Table of User
+
+
+
+
+b. Location
+
+
+Captures and maintains the latest and historical location data for users, with attributes for accuracy and timestamp. This supports real-time tracking and location-based features such as geofencing and alerts.
+Field NameData TypeData FormatDescriptionlocation_idStringUUIDUnique identifier for the locationlocationAccuracyNumberDecimalAccuracy of the recorded locationlastLocationStringLatitude,LongitudeLast known location coordinates  lastLocationTimestampTimestampYYYY-MM-DD HH:MM:SSTimestamp of the last known locationTable 3.2: Table of Location
+
+
+
+
+
+
+
+
+
+c. Friend
+Manages social relationships between users, including permissions for location sharing. This enables trusted contact networks for improved safety.
+Field NameData TypeData FormatDescriptionfriend_idStringUUIDUnique identifier for the friend entry   addedAtTimestampYYYY-MM-DD HH:MM:SSDate and time friend was addedcanSeeMyLocationBooleantrue/falseWhether this friend can see the user's locationisSharingBooleantrue/falseWhether the user is sharing their locationreceiveAlertsBooleantrue/falseWhether the friend receives alerts   location_idStringUUIDReference to the friend's last location  uidStringUUIDReference to the usernotification_idStringUUIDReference to a notification
+Table 3.3: Friend
+
+
+
+d. Notification
+Records all system-generated notifications, including messages about SOS alerts, friend activities, or other important events. Ensures users receive timely information and can track notification history.
+Field NameData TypeData FormatDescriptionnotification_idStringUUIDUnique identifier for the notificationnotification_messageStringXxxxxxContent of the notificationreadBooleantrue/falseWhether the notification has been readtimestampTimestampYYYY-MM-DD HH:MM:SSTime the notification was sentnotification_typeStringXxxxxxType/category of the notification
+Table 3.4: Table of Notification
+
+
+
+
+
+
+
+e. SOS Alert
+Field NameData TypeData FormatDescriptionsos_alert_idStringUUIDUnique identifier for the SOS alert   alertStartTimestampYYYY-MM-DD HH:MM:SSTime the alert startedalertEndTimestampYYYY-MM-DD HH:MM:SSTime the alert endedlocationStringLatitude,LongitudeLocation where the alert was triggeredhistoryStringXxxxxxHistory or details of the alertHandles emergency alerts, capturing start and end times, triggering location, and alert history. This supports rapid response and post-incident analysis.
+Table 3.5: Table of SOS Alert
+
+
+
+
+
+
+
+
+
+f. Feedback
+Allows users to submit feedback, rate their experience and report issues. Admins can review and track feedback to improve system quality and user satisfaction.
+Field NameData TypeData FormatDescriptionfeedback_idIntegerUUIDUnique identifier for the feedback feedback_typeVarcharXxxxxxType/category of feedbackmoodVarcharXxxxxxMood expressed in feedbackratingInteger1-5User's ratingmessageTextXxxxxxFeedback messageis_readBooleantrue/false          Whether feedback has been readtimestampTimestampYYYY-MM-DD HH:MM:SSTime feedback was submittedread_atTimestampYYYY-MM-DD HH:MM:SSTime feedback was read
+Table 3.6: Table of Feedback
+
+
+
+
+
+
+g. Admin
+Stores administrator credentials and tracks their interactions with feedback and crime data. Enables secure and controlled management of the system.
+Field NameData TypeData FormatDescriptionadmin_idIntegerUUIDUnique identifier for the  adminusernameVarcharXxxxxxAdmin's usernamepassword_hashVarcharXxxxxxHashed password of the adminfeedback_idIntegerUUIDReference to feedback handledcrime_idIntegerUUIDReference to associated crimeTable 3.7: Table of Admin
+
+
+
+
+
+
+
+
+
+
+h. Crime Data
+Aggregates official crime statistics by location, category and time. Supports crime awareness features and informed user decisions.
+Field NameData TypeData FormatDescriptioncrime_idIntegerUUIDUnique identifier for the crimestateVarcharXxxxxxState where crime occurreddistrictVarcharXxxxxxDistrict where crime occurredcategoryVarcharUUIDCrime category   typeVarcharUUIDCrime type   dateDateYYYY-MM-DD  Date of the crime  countIntegerXNumber of occurrencescreated_atTimestampYYYY-MM-DD HH:MM:SSTime record was createdTable 3.8: Table of Crime Data
+
+
+
+
+
+
+
+i. Saved Place
+Lets users save locations of interest such as home, work, safe zones including geofence settings. Enables personalized geofencing and safety monitoring.
+Field NameData TypeData FormatDescriptionsaved_place_idStringUUIDUnique identifier for the saved placecreatedAtTimestampYYYY-MM-DD HH:MM:SSTime place was savedgeofenceRadiusNumberDecimalGeofence radius in meterslatitudeNumberDecimalLatitude of saved placelongitudeNumberDecimalLongitude of saved placeplaceNameStringXxxxxxUser-defined name for the placeTable 3.9: Table of Saved Place
+
+
+
+
+
+
+
+
 3.3.2 Functional Requirements
-      Core Functions:
-      Panic button activation sending real-time location and notifications to emergency contacts.
-      Continuous monitoring of accelerometer and GPS data to detect anomalies like falls or erratic movements using AI algorithms.
-      Integration and display of localized crime statistics for user situational awareness.
-      User authentication and profile management.
-      Push notifications for immediate alerts.
-      These functions will be illustrated using Use Case diagrams and DFDs showing data flow from input sensors through processing to alert dissemination.
-3.3.3 Non-functional Requirements
-      Performance: The system must process sensor data and generate alerts in near real-time with minimal latency.
-      Quality: High accuracy in anomaly detection to minimize false alarms.
-      Resource Usage: Optimized battery consumption to ensure continuous monitoring without significant device drain.
-      Scalability: Ability to handle increasing user numbers and data volume without performance degradation.
-      Security: Secure data transmission and storage, protecting user privacy and sensitive information.
-3.3.4 Other Requirements
-      Software: Android OS for initial deployment, Firebase backend for real-time database and push notifications, AI libraries for anomaly detection.
-      Hardware: Smartphones with GPS and accelerometer sensors.
-      Justification: Android is chosen due to its widespread use in Malaysia; Firebase offers scalable real-time data management; smartphone sensors enable necessary data capture.
+IDRequirementDescriptionS1User Registration & AuthenticationUsers must be able to register and log in to securely access the system's features.S2Real-Time Location TrackingThe system records and updates users' real-time locations with accuracy and timestamp.S3Friend ManagementUsers can add, remove and manage friends, including location sharing.S4SOS AlertUsers can send and receive SOS alerts, including location and alert history.S5Notification SystemUsers receive notifications for SOS alerts, friend activities, and other system events.S6Feedback Submission & ReviewUsers can submit feedback and admins can review and mark feedback as readS7Saved Places & GeofencingUsers can save specific locations and set up radius for the places.S8Crime Data RetrievalUsers can retrieve and view crime data relevant to their area for safety awareness.S9Admin ManagementAdmins can manage users, feedback and crime data records securely.
+Table 3.10: Table of Functional Requirements
+      
+      
+      
+
+3.3.3 Non-Functional Requirements
+IDRequirementDescriptionSS1ScalabilitySystem should support an increasing number of users and large volumes of location/crime/alert data.SS2SecurityAll sensitive data (user info, locations, alerts) must be securely stored and transmitted.SS3ResponsivenessUI should be responsive on various devices and screen sizes, including mobile and web platforms.SS4AvailabilitySystem must be accessible 24/7 with minimal downtime to ensure safety features are always online.SS5PerformanceFast response time for all operations, including real-time location updates and alert delivery.SS6MaintainabilityCodebase should be modular and well-structured to facilitate easy maintenance and updates.SS7Data IntegritySystem must maintain accurate and consistent data, preventing duplicates, especially in alerts and locations.SS8AuditabilityAll administrative and critical user actions such as SOS, feedback and edits) should be logged.SS9Cross-Platform CompatibilityApplication should function correctly on major browsers and mobile operating systems.
+Table 3.11: Table of Non-Functional Requirements
+      
+      
+3.3.4 Sequence Diagram
+      The sequence diagram for the Secure Sense system illustrates the dynamic interactions between users, the system, and external components during key operations such as user authentication, location sharing, sending SOS alerts, and notification delivery. It provides a visual representation of the flow of messages and events over time, helping stakeholders understand how different parts of the system collaborate to fulfill core functionalities.
+        The sequence diagram details the step-by-step process of how users interact with the system, how data is exchanged between the client and server, and how various modules such as location, notification and SOS alert communicate and respond to events. It highlights the responsibilities of each component user, system backend, database, notification service and shows which component initiates specific actions. By mapping out the order of operations and message exchanges, the diagram serves as a reference for developers, ensuring that the implementation aligns with the intended workflow and logic. The diagram assists in communicating design intentions with stakeholders, making it easier to spot potential issues or areas for optimization early in the development process.
+      The sequence diagram offers a clear, time-ordered view of system interactions, supporting both the design and implementation of the Secure Sense system's safety and notification features.
+      
+      
+      
+      
+      
+      
+A. Register/Login
+This sequence diagram illustrates the user registration and profile management process in Secure Sense.
+
+Figure 3.1: Sequence Diagram of Register/Login
+
+
+
+B. Add Places
+The diagram illustrates the process of adding a new place in a mobile app using Firebase Auth and Firestore Database. It shows user authentication, writing place details to the database, updating the UI, and highlights a security rule that ensures only the user can write to their own saved places.
+
+
+
+
+
+
+
+C. Sos Alert
+The diagram shows the flow for sending an SOS alert from one user's mobile app to a friend's app using Firebase Auth and Firestore Database. It details authentication, writing an alert to the friend's notifications collection, real-time notification listening, and displaying a local push notification. Security rules ensure only authenticated users can write to the correct collections.
+
+
+
+
+
+
+
+D. Notifications
+This diagram shows the process of sending notifications between users in a mobile app using Firebase Auth and Firestore Database. It covers authentication, adding notifications to a friend's notifications collection, real-time listening for new notifications, and displaying a push notification to the friend's app using a local notification service.
+
+
+
+
+
+
+
+E. Location Sharing
+This diagram illustrates the process of real-time location sharing in a mobile app using Firebase Auth and Firestore Database. It shows user authentication, enabling location sharing, updating the user's location in Firestore on each location update, and the friend's app listening for and displaying updated location data. Firestore security rules are highlighted to control who can access location information.
+
+
+
+
+
+
+F. Crime Data
+This diagram illustrates the flow of crime data between an admin panel, MySQL database, backend API/service, and a user's app. The admin inserts or updates crime data in the database. The backend API queries the database for crime data and trend/statistics data in response to requests from the user's app, then returns this information (such as statistics, details, and graph data) back to the app for awareness and visualization.
+
+
+
+
+
+
+G. Feedback
+This diagram shows the process of handling user feedback using Firestore DB. A user's app adds a feedback document to the /feedback collection in Firestore and receives confirmation when it is saved. The admin web panel queries or listens for new feedback documents and receives feedback entries from Firestore for review.
+
+
+
+
+
+
+
+
+H. Deactivate/Reactivate Account
+This diagram illustrates the process of activating or deactivating a user account using the isActive field in Firestore. The user's app sends a request to update the isActive status, receives confirmation, and then checks the isActive status on login or access attempts. Based on the isActive value returned from Firestore, the app allows or denies access.
+
+
+
+
+
+
+
 3.4 Conclusion
       This chapter has laid out the analysis framework for SecureSense, detailing the current system limitations, data and functional requirements, and performance expectations. The next phase will involve designing the system architecture and developing detailed models to guide implementation, ensuring the project meets its objectives of enhanced personal safety through integrated AI and real-time data processing.
 
@@ -635,53 +865,178 @@ Chapter 4:  DESIGN
       This chapter presents the results of the preliminary and detailed design phases of the SecureSense application. It outlines the high-level system architecture, user interface design, and database design, providing a comprehensive view of how the system's components interact and function. The chapter also elaborates on the detailed software and physical database design, focusing on how the system's requirements are translated into a practical, efficient, and scalable solution. These designs form the blueprint for the subsequent development and implementation phases.
 4.2 High-Level Design
 4.2.1 System Architecture
-      The SecureSense system adopts a layered architecture to separate concerns and improve maintainability. The architecture consists of the following layers:
-      Presentation Layer: Handles user interactions through the mobile app interface, including panic button activation, real-time location sharing, and alert notifications.
-      Application Layer: Implements core functionalities such as AI-based anomaly detection, geofencing logic, and emergency notification management.
-      Data Layer: Manages data storage and retrieval, including user profiles, sensor data logs, and integrated public crime statistics.
+      The SecureSense system adopts a layered architecture to separate concerns and improve maintainability. The architecture consists of the following tiers:
+      Presentation Tier: Android App serves as the main interface for end-users, allowing them to authenticate, manage friends, profiles and SOS alerts, as well as interact with location and geofencing features. It can also retrieve crime data and send feedback. Admin Web App used by administrators to insert and retrieve crime data and feedback.
       
+      
+      Application Tier: Implements core functionalities such as Firebase Authentication authenticates users from the Android App. Firestore Database manages user data such as friends, profiles, and SOS information. Google Maps API provides location and geofencing services to the Android App. Firebase Cloud Messaging sends SOS notifications to users. REST API Server handles notifications and SOS requests, and manages reading and writing of crime data and feedback.
+      Data Tier: MySQL Database stores crime and feedback data, accessed by the REST API Server and Admin Web App. Firestore Database also serves as a data storage solution, primarily for the application tier.
       The system follows a client-server model, where the mobile app (client) communicates with a Firebase backend (server) for real-time database management, authentication, and push notifications.
-      Static View:
-      A high-level class diagram illustrates key classes such as User, SensorData, AnomalyDetector, PanicButton, and NotificationManager, defining their attributes and relationships.
-      Dynamic View:
-      Interaction diagrams (sequence diagrams) depict scenarios such as panic button activation flow, anomaly detection triggering an alert, and real-time crime data retrieval.
+      The diagram illustrates a multi-tier architecture for a crime reporting and alert system. It is divided into three main tiers: Presentation Tier, Application Tier and Data Tier.
+      This architecture ensures a clear separation of concerns, with robust user authentication, real-time notifications and efficient management of user and crime data.
+      
 4.2.2 User Interface Design 
+      
+a. Android App:
+      Initialization Page: This is the app's initialization page which appear before user enter apps for login where users begin their journey using SecureSense Application.
+
+      
       (a) Navigation Design
-      The app uses a straightforward navigation flow with a bottom navigation bar allowing users to access key modules: Home (status and alerts), Panic Button, Crime Map, and Profile Settings. Navigation controls include buttons, tabs, and swipe gestures for intuitive user experience.
+      The app uses a straightforward navigation flow with a bottom navigation bar allowing users to access key modules Track for location sharing, Places for add geofence place, SOS for trigger SOS Alert, History for history of SOS Alert and Profile for profile management. Navigation controls include buttons, tabs, and swipe gestures for intuitive user experience. User can also access menu from the hamburger menu.
+      
+      
+      
       (b) Input Design
-      Input Screens:
-      Registration/Login: text fields for username, password, and contact info.
-      Panic Button: single tap button for emergency activation.
-      Profile Management: text inputs for emergency contacts, location preferences.
+      Registration/Login: User needs to use phone number or google email for creating account and login.
       
-      Validation Rules:
-      Mandatory fields (e.g., emergency contact number) must be filled.
-      GPS permission must be granted for location tracking.
+         
+      
+      
+
+
+
+
+      Panic Button: User needs to press the help button to trigger the SOS Alert and press the SOS Active! button again to cancel the SOS Alert.
+       
+      
+      
+      
+      
+
+      
+      
+      Profile Management: User can manage profile by changing the username or phone number and changing or remove the profile picture.
+        
+      
+      
+      
+      
+      Friend Management: User is required to add friend after login for location sharing.
+      
+      
+      
+      
+      
+      
+
+
+      Location Sharing: GPS permission must be granted by user for location tracking.
+         
+      
+      
+      
+      
+      
+      
+
+
       Input formats (phone numbers, emails) are validated on entry.
+       
       
+      
+      
+      
+
       (c) Output Design
-      Real-Time Alerts: Push notifications sent immediately upon anomaly detection or panic button activation.
-      Crime Data Visualization: Crime statistics displayed on maps with periodic updates (daily or weekly).
-      Reports: Summary of user's safety incidents accessible on-demand, with options to export or share.
+      Notification System: Push notifications sent immediately upon user activities such panic button activation and add friend.
+           
+      Crime Data: User can view crime data analytics or Crime Trend Analysis which includes various types of of graph.
+           
+      User Feedback: User can give feedback such as complaint or bug report throughout experience using SecureSense Application.
+           
+      
+      
+      
+      
+
+
+      Share App: User can share the app through various platforms.
+      
+      
+      
+
+      Deactivate/Reactivate Account: User can temporarily deactivate or reactivate back their account from the system.
+            
+      
+      Logout: User can logout from the system and will be validate for the confirmation to logout.
+        
+
+
+
+b. Web App: 
+      Terms of Service and Privacy Policy: User can access Terms of Service and Privacy Policy from the login page of the application.
+        
+      
+      
+
+
+      Homepage Website: User can access homepage of the SecureSense website to view the key features of the application.
+      
+      
+      
+      
+
+      Admin Login: Admin can login via website to manage users, upload crime data, view analytics report and view user feedback from the mobile application.
+      
+      
+      
+
+      Admin Dashboard: Admin can view total users, crime records, total user sync and total records in the admin dashboard.
+      
+      
+      
+
+      User Management: Admin can manage user and sync user from firebase in the user management page.
+      
+      
+
+      Upload Crime Data: Admin can upload crime data in CSV format to be view by user in the mobile application.
+      
+      
+      
+      
+      
+      
+      
+      
+
+
+      Analytics Dashboard: Admin can view analysis of the user data and crime data.
+      
+      
+
+
+      Feedback Management: Admin can view feedback that user give in the mobile application.
+      
+      
+      
+      
+      
+      
+      
+      
+
+      
       
 4.2.3 Database Design 
 4.2.3.1 Conceptual Database Design   
       The database design is based on an Entity-Relationship Diagram (ERD) that models entities such as User, EmergencyContact, SensorData, AnomalyEvent, and CrimeData. Relationships are defined according to business rules, for example:
-      A User can have multiple EmergencyContacts.
-      SensorData is linked to a User and timestamps for anomaly detection.
-      
-      CrimeData is categorized by geographic location and time.
-      Normalization is applied to minimize redundancy and ensure data integrity. A data dictionary defines each entity's attributes, data types, and constraints.
-4.2.3.2 Logical Database Design
       
 
+4.2.3.2 Logical Database Design
+      
+      
+      
+      
+      
+      
 4.3 Detailed Design
 4.3.1 Software Design 
       Using an Object-Oriented Analysis and Design (OOAD) approach, each class's responsibilities, attributes, and methods are specified. For example:
 4.3.2 Physical Database Design 
       The logical database model is translated into Firebase's real-time database structure. Collections and documents are designed to store user profiles, sensor logs, anomaly events, and crime data efficiently. Security rules enforce data access permissions. Indexes are created on frequently queried fields like user ID and timestamps to optimize performance.
 4.4 Conclusion
-      This chapter has detailed the SecureSense system's design, covering the architecture, user interface, database, and software components. The layered architecture ensures modularity and scalability, while the refined UI design promotes usability and accessibility. The database design supports efficient data management and integration of public crime data. The next phase will focus on implementation, where these designs will be translated into a working application, followed by rigorous testing and optimization to meet the project's objectives.
+      This chapter has detailed the SecureSense system's design, covering the architecture, user interface, database and software components. The layered architecture ensures modularity and scalability, while the refined UI design promotes usability and accessibility. The database design supports efficient data management and integration of public crime data. The next phase will focus on implementation, where these designs will be translated into a working application, followed by rigorous testing and optimization to meet the project's objectives.
 
 
 
