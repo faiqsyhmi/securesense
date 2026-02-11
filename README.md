@@ -185,7 +185,4 @@ Specify the project license here (e.g., MIT, Apache-2.0).
 - Primary maintainer: faiqsyhmi (GitHub)
 - For questions, issues, or feature requests, open an issue on this repository: https://github.com/faiqsyhmi/securesense/issues
 
-Acknowledgements
-- List any third-party libraries, datasets, or templates used in the project.
-
 ---
