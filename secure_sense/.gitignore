@@ -1,45 +1,165 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
+# ========== General / OS / Editors ==========
+# macOS
 .DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+.AppleDouble
+.LSOverride
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Temporary files
+*.log
+*.tmp
+tmp/
+temp/
+.cache/
+.cache-loader/
+
+# Editors / IDEs
 .idea/
+.vscode/
+*.sublime-workspace
+*.sublime-project
+*.iml
+*.swp
+*.swo
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# ========== Secrets & Credentials ==========
+# env files
+.env
+.env.*
+.env.local
+.env.production
+.env.development
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
+# Private keys, certs, keystores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+service-account*.json
+credentials*.json
+secrets*.json
+
+# Firebase / Google mobile config (treat as secrets)
+google-services.json
+GoogleService-Info.plist
+
+# Database dumps / local DBs
+*.sql
+*.sqlite
+*.db
+
+# ========== Dart / Flutter ==========
+# Dart / Flutter tooling and build outputs
 .dart_tool/
+.packages
 .flutter-plugins
 .flutter-plugins-dependencies
+.flutter-version
+.flutter-*
 .pub-cache/
-.pub/
-/build/
+build/
+.flutter_build/
+.flutter-plugins-dependencies
 
-# Symbolication related
-app.*.symbols
+# Generated plugin registrant (if produced by CI / local tooling)
+*.generated.dart
 
-# Obfuscation related
-app.*.map.json
+# If this repo is an app, keep pubspec.lock; if it's a package, consider ignoring it.
+# pubspec.lock
 
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+# Android / iOS (flutter)
+**/android/.gradle/
+**/android/app/build/
+**/android/**/local.properties
+**/ios/Pods/
+**/ios/Runner.xcworkspace/
+**/ios/**/Flutter/Flutter.framework
+**/ios/**/Flutter/Flutter.podspec
+**/ios/Flutter/FlutterPluginRegistrant.*
+
+# Xcode derived data
+**/DerivedData/
+*.xcuserstate
+*.xcworkspace
+
+# ========== C / C++ / CMake / Native ==========
+# build folders
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+cmake_install.cmake
+
+# compiled objects / libs / executables
+*.o
+*.obj
+*.so
+*.a
+*.lib
+*.dll
+*.exe
+*.out
+*.elf
+
+# native IDEs
+/.vscode/c_cpp_properties.json
+
+# ========== PHP / Web ==========
+# Composer vendor dir (do not commit vendor)
+vendor/
+composer.lock    # optionally keep for reproducible installs (uncomment if you want to track)
+
+# PHP runtime caches and app-specific runtime files
+*.phpunit.result.cache
+/.php_cs.cache
+
+# Web build artifacts
+node_modules/
+dist/
+public/build/
+*.map
+
+# If you intentionally keep local config templates but not secrets:
+# Ignore local config files that should not be committed (move credentials to a local-only file)
+# Example: do NOT commit real DB credentials — use config.local.php or .env and ignore them
+secure_sense/web/**/config.local.php
+secure_sense/web/**/.env
+secure_sense/web/**/db.local.php
+# Note: do NOT ignore normal .php source files with this pattern.
+
+# ========== Logs / Coverage / Reports ==========
+coverage/
+coverage.lcov
+lcov-report/
+report/
+reports/
+.nyc_output/
+
+# ========== Build / CI ==========
+# CI artifacts
+/.github/actions/*/dist/
+.github/workflows/*.log
+
+# ========== Large files / Generated datasets ==========
+*.tar.gz
+*.zip
+*.tgz
+*.bak
+*.old
+
+# ========== Safety / Misc ==========
+# lock / packaging caches
+*.cache
+.published
+
+# Add any repo-specific local config you want to keep out of Git here
+# e.g. local IDE run configs, developer-specific settings, test output etc.
