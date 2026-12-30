@@ -4,7 +4,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  collection, collectionGroup, doc, getDoc, getDocs, limit, query, setDoc, updateDoc, where, writeBatch,
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -45,24 +45,77 @@ test('profiles: owner and friends only; no bulk listing', async () => {
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/alice')));
 });
 
-test('adding a friend: lookup, two-sided batch, notification', async () => {
+const request = (uid) => ({ name: uid, contact: `${uid}@x.com`, createdAt: serverTimestamp() });
+const send = (from, to) => setDoc(doc(as(from), `users/${to}/friendRequests/${from}`), request(from));
+const accept = (me, sender, { keepRequest = false, extra = {} } = {}) => {
+  const db = as(me);
+  const batch = writeBatch(db);
+  batch.set(doc(db, `users/${me}/friends/${sender}`), newFriend);
+  batch.set(doc(db, `users/${sender}/friends/${me}`), { ...newFriend, ...extra });
+  if (!keepRequest) batch.delete(doc(db, `users/${me}/friendRequests/${sender}`));
+  batch.delete(doc(db, `users/${sender}/friendRequests/${me}`));
+  return batch.commit();
+};
+
+test('friend request: lookup, send, accept, notify', async () => {
   const db = as('mallory');
   await assertSucceeds(getDocs(query(collection(db, 'users'), where('email', '==', 'bob@x.com'), limit(1))));
   await assertSucceeds(getDoc(doc(db, 'users/mallory/friends/bob')));
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'users/mallory/friends/bob'), newFriend);
-  batch.set(doc(db, 'users/bob/friends/mallory'), newFriend);
-  await assertSucceeds(batch.commit());
-  await assertSucceeds(setDoc(doc(db, 'users/bob/notifications/1'), { fromUserId: 'mallory' }));
+  await assertSucceeds(getDoc(doc(db, 'users/mallory/friendRequests/bob')));
+  await assertSucceeds(getDoc(doc(db, 'users/bob/friendRequests/mallory')));
+  await assertSucceeds(send('mallory', 'bob'));
+  await assertSucceeds(getDocs(collection(as('bob'), 'users/bob/friendRequests')));
+  await assertFails(getDocs(collection(as('alice'), 'users/bob/friendRequests')));
+  await assertFails(getDoc(doc(db, 'users/bob')));
+  await assertSucceeds(accept('bob', 'mallory'));
+  await assertSucceeds(getDoc(doc(db, 'users/bob')));
+  await assertSucceeds(setDoc(doc(as('bob'), 'users/mallory/notifications/1'), { fromUserId: 'bob' }));
 });
 
-test('nobody can grant themselves access to a location', async () => {
+test('nobody becomes a friend without the other side agreeing', async () => {
   const db = as('mallory');
-  await assertFails(setDoc(doc(db, 'users/alice/friends/mallory'), { ...newFriend, canSeeMyLocation: true }));
-  await assertFails(setDoc(doc(db, 'users/alice/friends/eve'), newFriend));
-  await assertSucceeds(setDoc(doc(db, 'users/alice/friends/mallory'), newFriend));
+  await assertFails(setDoc(doc(db, 'users/alice/friends/mallory'), newFriend));
+  await assertFails(setDoc(doc(db, 'users/mallory/friends/alice'), newFriend));
+  // The sender cannot accept their own request, nor forge one from the victim.
+  await assertSucceeds(send('mallory', 'alice'));
+  await assertFails(setDoc(doc(db, 'users/alice/friends/mallory'), newFriend));
+  await assertFails(accept('mallory', 'alice'));
+  await assertFails(setDoc(doc(db, 'users/mallory/friendRequests/alice'), request('alice')));
+});
+
+test('requests cannot lie about who sent them', async () => {
+  const path = doc(as('mallory'), 'users/alice/friendRequests/mallory');
+  await assertFails(setDoc(path, { ...request('mallory'), contact: 'bob@x.com' }));
+  await assertFails(setDoc(path, { ...request('mallory'), extra: 1 }));
+  await assertFails(setDoc(path, { ...request('mallory'), name: 'x'.repeat(101) }));
+  const phone = env.authenticatedContext('mallory', { phone_number: '+60123' }).firestore();
+  await assertSucceeds(setDoc(doc(phone, path.path), { ...request('mallory'), contact: '+60123' }));
+});
+
+test('accepting uses the request up and never grants location access', async () => {
+  await send('mallory', 'alice');
+  await assertFails(accept('alice', 'mallory', { keepRequest: true }));
+  await assertFails(accept('alice', 'mallory', { extra: { canSeeMyLocation: true } }));
+  await assertSucceeds(accept('alice', 'mallory'));
+  const db = as('mallory');
   await assertFails(updateDoc(doc(db, 'users/alice/friends/mallory'), { canSeeMyLocation: true }));
   await assertFails(getDoc(doc(db, 'users/alice/live/location')));
+});
+
+test('declining, and ending a friendship for both sides', async () => {
+  await send('mallory', 'alice');
+  await assertFails(deleteDoc(doc(as('bob'), 'users/alice/friendRequests/mallory')));
+  await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice/friendRequests/mallory')));
+  await assertFails(accept('alice', 'mallory'));
+
+  const db = as('alice');
+  await assertFails(deleteDoc(doc(as('mallory'), 'users/alice/friends/bob')));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'users/alice/friends/bob'));
+  batch.delete(doc(db, 'users/bob/friends/alice'));
+  await assertSucceeds(batch.commit());
+  await assertFails(getDoc(doc(as('bob'), 'users/alice')));
+  await assertFails(accept('bob', 'alice'));
 });
 
 test('live location needs both sharing and per-friend consent', async () => {

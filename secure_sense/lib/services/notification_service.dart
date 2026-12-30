@@ -6,11 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../utils/app_constants.dart';
+import 'friend_service.dart';
 
 /// Shows system notifications for alerts that arrive while the app is running.
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static StreamSubscription<QuerySnapshot>? _inbox;
+  static StreamSubscription<List<FriendRequest>>? _friendRequests;
   static StreamSubscription<String>? _tokenRefresh;
 
   static const _details = NotificationDetails(
@@ -95,6 +97,24 @@ class NotificationService {
       onError: (Object e) => debugPrint('Notification listener stopped: $e'),
     );
 
+    final shown = <String>{};
+    _friendRequests = FriendService.requests(userId).listen(
+      (requests) {
+        // Forget answered requests, so that a new one is announced again.
+        shown.retainAll(requests.map((r) => r.senderId).toSet());
+        for (final request in requests) {
+          if (!shown.add(request.senderId)) continue;
+          show(
+            id: 'friend_request_${request.senderId}'.hashCode & 0x7fffffff,
+            title: 'New friend request',
+            body: '${request.name} (${request.contact}) wants to be your friend',
+            type: 'friend_request',
+          ).catchError((Object e) => debugPrint('Notification not shown: $e'));
+        }
+      },
+      onError: (Object e) => debugPrint('Friend request listener stopped: $e'),
+    );
+
     Future<void> saveToken(String token) =>
         user.set({'fcmToken': token}, SetOptions(merge: true));
     _tokenRefresh = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
@@ -111,8 +131,10 @@ class NotificationService {
 
   static Future<void> stop() async {
     await _inbox?.cancel();
+    await _friendRequests?.cancel();
     await _tokenRefresh?.cancel();
     _inbox = null;
+    _friendRequests = null;
     _tokenRefresh = null;
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:secure_sense/screens/friend_tracking_screen.dart';
+import 'package:secure_sense/services/friend_service.dart';
+import 'package:secure_sense/widgets/friend_request_list.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 
@@ -86,7 +88,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
     // Update unread count
     final unreadCount = currentNotifications
-        .where((doc) => !((doc.data() as Map<String, dynamic>)['read'] ?? false))
+        .where(
+            (doc) => !((doc.data() as Map<String, dynamic>)['read'] ?? false))
         .length;
 
     setState(() {
@@ -416,7 +419,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           notification['fromUserName'] ??
           'A user';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$sender added you as a friend!')),
+        SnackBar(content: Text('You and $sender are now friends')),
       );
     }
   }
@@ -480,253 +483,257 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
         ],
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: _firestore
-            .collection('users')
-            .doc(widget.userId)
-            .collection('notifications')
-            .orderBy('timestamp', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (_isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Loading notifications...'),
-                ],
-              ),
-            );
-          }
+      body: Column(children: [
+        FriendRequestList(service: FriendService.forCurrentUser()),
+        Expanded(child: _buildNotifications()),
+      ]),
+    );
+  }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  SizedBox(height: 16),
-                  Text(
-                    'Error loading notifications',
-                    style: TextStyle(fontSize: 18, color: Colors.red),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    '${snapshot.error}',
-                    style: TextStyle(color: Colors.grey[600]),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: _refreshNotifications,
-                    icon: Icon(Icons.refresh),
-                    label: Text('Retry'),
-                  ),
-                ],
-              ),
-            );
-          }
+  Widget _buildNotifications() {
+    return StreamBuilder<QuerySnapshot>(
+      stream: _firestore
+          .collection('users')
+          .doc(widget.userId)
+          .collection('notifications')
+          .orderBy('timestamp', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (_isLoading) {
+          return const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Loading notifications...'),
+              ],
+            ),
+          );
+        }
 
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.notifications_none, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text(
-                    'No notifications yet',
-                    style: TextStyle(fontSize: 18, color: Colors.grey),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'You\'ll see friend requests and alerts here',
-                    style: TextStyle(color: Colors.grey[600]),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: _refreshNotifications,
-                    icon: Icon(Icons.refresh),
-                    label: Text('Refresh'),
-                  ),
-                ],
-              ),
-            );
-          }
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.error_outline, size: 64, color: Colors.red),
+                SizedBox(height: 16),
+                Text(
+                  'Error loading notifications',
+                  style: TextStyle(fontSize: 18, color: Colors.red),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  '${snapshot.error}',
+                  style: TextStyle(color: Colors.grey[600]),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: _refreshNotifications,
+                  icon: Icon(Icons.refresh),
+                  label: Text('Retry'),
+                ),
+              ],
+            ),
+          );
+        }
 
-          final notifications = snapshot.data!.docs;
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.notifications_none, size: 64, color: Colors.grey),
+                SizedBox(height: 16),
+                Text(
+                  'No notifications yet',
+                  style: TextStyle(fontSize: 18, color: Colors.grey),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'You\'ll see friend requests and alerts here',
+                  style: TextStyle(color: Colors.grey[600]),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: _refreshNotifications,
+                  icon: Icon(Icons.refresh),
+                  label: Text('Refresh'),
+                ),
+              ],
+            ),
+          );
+        }
 
-          return RefreshIndicator(
-            onRefresh: _refreshNotifications,
-            child: ListView.builder(
-              controller: _scrollController,
-              itemCount: notifications.length,
-              padding: EdgeInsets.symmetric(vertical: 8),
-              itemBuilder: (context, index) {
-                final doc = notifications[index];
-                final data = doc.data() as Map<String, dynamic>;
-                final isRead = data['read'] ?? false;
-                final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
-                final phone = data['fromPhoneNumber']?.toString() ?? '';
-                final type = data['type'] ?? '';
+        final notifications = snapshot.data!.docs;
 
-                return FutureBuilder<String>(
-                  future: _getSenderEmail(data),
-                  builder: (context, snapshot) {
-                    final fromUser = snapshot.data ?? '...';
-                    return Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      child: Card(
-                        elevation: isRead ? 1 : 4,
-                        color: isRead
-                            ? null
-                            : const Color.fromARGB(255, 124, 135, 253),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: isRead ? Colors.grey[300]! : Colors.blue,
-                            width: isRead ? 0.5 : 2,
+        return RefreshIndicator(
+          onRefresh: _refreshNotifications,
+          child: ListView.builder(
+            controller: _scrollController,
+            itemCount: notifications.length,
+            padding: EdgeInsets.symmetric(vertical: 8),
+            itemBuilder: (context, index) {
+              final doc = notifications[index];
+              final data = doc.data() as Map<String, dynamic>;
+              final isRead = data['read'] ?? false;
+              final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
+              final phone = data['fromPhoneNumber']?.toString() ?? '';
+              final type = data['type'] ?? '';
+
+              return FutureBuilder<String>(
+                future: _getSenderEmail(data),
+                builder: (context, snapshot) {
+                  final fromUser = snapshot.data ?? '...';
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    child: Card(
+                      elevation: isRead ? 1 : 4,
+                      color: isRead
+                          ? null
+                          : const Color.fromARGB(255, 124, 135, 253),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: isRead ? Colors.grey[300]! : Colors.blue,
+                          width: isRead ? 0.5 : 2,
+                        ),
+                      ),
+                      child: Dismissible(
+                        key: Key(doc.id),
+                        background: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.centerRight,
+                          padding: EdgeInsets.only(right: 20),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.delete, color: Colors.white, size: 28),
+                              Text(
+                                'Delete',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Dismissible(
-                          key: Key(doc.id),
-                          background: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            alignment: Alignment.centerRight,
-                            padding: EdgeInsets.only(right: 20),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.delete,
-                                    color: Colors.white, size: 28),
-                                Text(
-                                  'Delete',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                        direction: DismissDirection.endToStart,
+                        confirmDismiss: (direction) async {
+                          return await showDialog<bool>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text('Delete Notification?'),
+                                  content:
+                                      Text('This action cannot be undone.'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                      child: Text('Cancel'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
+                                      style: TextButton.styleFrom(
+                                          foregroundColor: Colors.red),
+                                      child: Text('Delete'),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ) ??
+                              false;
+                        },
+                        onDismissed: (direction) => _deleteNotification(doc.id),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.all(16),
+                          leading: _getNotificationIcon(type),
+                          title: Text(
+                            data['message'] ?? 'Notification',
+                            style: TextStyle(
+                              fontWeight:
+                                  isRead ? FontWeight.normal : FontWeight.bold,
+                              fontSize: 16,
                             ),
                           ),
-                          direction: DismissDirection.endToStart,
-                          confirmDismiss: (direction) async {
-                            return await showDialog<bool>(
-                                  context: context,
-                                  builder: (context) => AlertDialog(
-                                    title: Text('Delete Notification?'),
-                                    content:
-                                        Text('This action cannot be undone.'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(context, false),
-                                        child: Text('Cancel'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(context, true),
-                                        style: TextButton.styleFrom(
-                                            foregroundColor: Colors.red),
-                                        child: Text('Delete'),
-                                      ),
-                                    ],
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.person,
+                                    size: 14,
+                                    color: Colors.white,
                                   ),
-                                ) ??
-                                false;
-                          },
-                          onDismissed: (direction) =>
-                              _deleteNotification(doc.id),
-                          child: ListTile(
-                            contentPadding: EdgeInsets.all(16),
-                            leading: _getNotificationIcon(type),
-                            title: Text(
-                              data['message'] ?? 'Notification',
-                              style: TextStyle(
-                                fontWeight: isRead
-                                    ? FontWeight.normal
-                                    : FontWeight.bold,
-                                fontSize: 16,
+                                  SizedBox(width: 4),
+                                  Text(
+                                    fromUser,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                              if (timestamp != null) ...[
                                 SizedBox(height: 4),
                                 Row(
                                   children: [
                                     Icon(
-                                      Icons.person,
+                                      Icons.access_time,
                                       size: 14,
                                       color: Colors.white,
                                     ),
                                     SizedBox(width: 4),
                                     Text(
-                                      fromUser,
+                                      DateFormat('MMM dd, yyyy - hh:mm a')
+                                          .format(timestamp),
                                       style: TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 12,
                                         color: Colors.white,
-                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ],
                                 ),
-                                if (timestamp != null) ...[
-                                  SizedBox(height: 4),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.access_time,
-                                        size: 14,
-                                        color: Colors.white,
-                                      ),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        DateFormat('MMM dd, yyyy - hh:mm a')
-                                            .format(timestamp),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
                               ],
-                            ),
-                            trailing: phone.isNotEmpty
-                                ? Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.green[100],
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: IconButton(
-                                      icon: const Icon(Icons.call,
-                                          color: Colors.green),
-                                      onPressed: () => _launchCall(phone),
-                                      tooltip: 'Call $fromUser',
-                                    ),
-                                  )
-                                : _getNotificationTrailing(type),
-                            onTap: () =>
-                                _handleNotificationTap(data, docId: doc.id),
+                            ],
                           ),
+                          trailing: phone.isNotEmpty
+                              ? Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.green[100],
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: IconButton(
+                                    icon: const Icon(Icons.call,
+                                        color: Colors.green),
+                                    onPressed: () => _launchCall(phone),
+                                    tooltip: 'Call $fromUser',
+                                  ),
+                                )
+                              : _getNotificationTrailing(type),
+                          onTap: () =>
+                              _handleNotificationTap(data, docId: doc.id),
                         ),
                       ),
-                    );
-                  },
-                );
-              },
-            ),
-          );
-        },
-      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -900,7 +907,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
         );
       } catch (e) {
-      if (!mounted) return;
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(

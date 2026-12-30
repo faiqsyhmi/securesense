@@ -5,6 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:secure_sense/screens/friend_add_screen.dart';
+import 'package:secure_sense/services/friend_service.dart';
 
 import '../services/location_tracking_service.dart';
 
@@ -232,19 +233,25 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
       
       final friendIds = friendsSnapshot.docs.map((doc) => doc.id).toList();
       if (friendIds.isNotEmpty) {
-        final userDocs = await Future.wait(
-          friendIds.map((id) => FirebaseFirestore.instance
-              .collection('users')
-              .doc(id)
-              .get())
-        );
+        final profiles = await Future.wait(friendIds.map((id) async {
+          try {
+            return (await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(id)
+                    .get())
+                .data();
+          } catch (e) {
+            // One unreadable profile must not hide the other friends.
+            debugPrint('Friend profile unavailable: $e');
+            return <String, dynamic>{};
+          }
+        }));
         
         for (int i = 0; i < friendsSnapshot.docs.length; i++) {
           final friendData = friendsSnapshot.docs[i].data();
-          final userDoc = userDocs[i];
+          final userData = profiles[i];
           
-          if (userDoc.exists) {
-            final userData = userDoc.data() as Map<String, dynamic>;
+          if (userData != null) {
             friendsList.add({
               'id': friendIds[i],
               'name': userData['name'] ?? 'Unknown',
@@ -268,6 +275,35 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
         setState(() => _isLoadingFriends = false);
         _showSnackBar('Error loading friends: $e', isError: true);
       }
+    }
+  }
+
+  Future<void> _removeFriend(Map<String, dynamic> friend) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove ${friend['name']}?'),
+        content: const Text(
+            'You will stop getting each other\'s SOS alerts and locations.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await FriendService.forCurrentUser().remove(friend['id'] as String);
+      if (!mounted) return;
+      setState(() => _friends.removeWhere((f) => f['id'] == friend['id']));
+    } catch (e) {
+      if (mounted) _showSnackBar('Could not remove friend: $e', isError: true);
     }
   }
 
@@ -696,7 +732,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                                   fontSize: 14,
                                                 ),
                                               ),
-                                              trailing: Switch(
+                                              trailing: Row(mainAxisSize: MainAxisSize.min, children: [Switch(
                                                 value: friend['canSeeMyLocation'] ?? false,
                                                 onChanged: (value) async {
                                                   try {
@@ -718,6 +754,11 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                                 },
                                                 activeColor: _accentColor,
                                               ),
+                                              IconButton(
+                                                tooltip: 'Remove friend',
+                                                icon: const Icon(Icons.person_remove_outlined, color: Colors.white70),
+                                                onPressed: () => _removeFriend(friend),
+                                              )]),
                                             ),
                                           );
                                         },

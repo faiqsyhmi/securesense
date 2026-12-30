@@ -10,6 +10,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:secure_sense/screens/feedback_screen.dart';
 import 'package:secure_sense/screens/friend_add_screen.dart';
+import 'package:secure_sense/services/friend_service.dart';
 import 'package:secure_sense/screens/crime_list_screen.dart';
 import 'package:secure_sense/screens/crime_trend_screen.dart';
 import 'package:secure_sense/services/network_connectivity.dart';
@@ -104,7 +105,8 @@ class NotificationManager {
 
   static void _handleNotificationTap(String? type) {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null || type == null || !type.startsWith('sos')) return;
+    if (user == null || type == null) return;
+    if (!type.startsWith('sos') && type != 'friend_request') return;
     navigatorKey.currentState?.push(
       MaterialPageRoute(builder: (_) => NotificationsScreen(userId: user.uid)),
     );
@@ -797,6 +799,7 @@ class _HomePageState extends State<HomePage> {
   final List<StreamSubscription> _subscriptions = [];
 
   int _unreadNotifications = 0;
+  int _friendRequests = 0;
 
   List<Widget> get _screens {
     final user = FirebaseAuth.instance.currentUser;
@@ -875,6 +878,15 @@ class _HomePageState extends State<HomePage> {
           }
         },
         onError: (error) => debugPrint('Notifications error: $error'),
+      ),
+    );
+
+    _subscriptions.add(
+      FriendService.requests(user.uid).listen(
+        (requests) {
+          if (mounted) setState(() => _friendRequests = requests.length);
+        },
+        onError: (error) => debugPrint('Friend requests error: $error'),
       ),
     );
 
@@ -964,7 +976,7 @@ class _HomePageState extends State<HomePage> {
           onPressed: _openNotifications,
           tooltip: 'Open Notifications',
         ),
-        if (_unreadNotifications > 0)
+        if (_unreadNotifications + _friendRequests > 0)
           Positioned(
             right: 10,
             top: 10,
@@ -979,7 +991,7 @@ class _HomePageState extends State<HomePage> {
                 minHeight: 10,
               ),
               child: Text(
-                '$_unreadNotifications',
+                '${_unreadNotifications + _friendRequests}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,

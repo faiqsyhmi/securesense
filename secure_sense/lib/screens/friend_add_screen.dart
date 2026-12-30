@@ -1,6 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:secure_sense/services/friend_service.dart';
 
 // Color scheme
 const Color _primaryColor = Color(0xFF6C63FF);
@@ -31,7 +30,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Friend'),
+        title: const Text('Send Request'),
         backgroundColor: _darkColor,
         elevation: 0,
       ),
@@ -67,8 +66,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter an email address';
                   }
-                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                      .hasMatch(value)) {
+                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value)) {
                     return 'Please enter a valid email';
                   }
                   return null;
@@ -94,7 +92,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                           strokeWidth: 2,
                         ),
                       )
-                    : const Text('Add Friend'),
+                    : const Text('Send Request'),
               ),
             ],
           ),
@@ -109,113 +107,30 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final email = _emailController.text.trim().toLowerCase();
-
-      // Check if user exists
-      final userQuery = await FirebaseFirestore.instance
-          .collection('users')
-          .where('email', isEqualTo: email)
-          .limit(1)
-          .get();
-
-      if (userQuery.docs.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('User not found')),
-          );
-        }
-        return;
-      }
-
-      final friendDoc = userQuery.docs.first;
-      final friendId = friendDoc.id;
-
-      // Check if it's the user's own email
-      if (friendId == widget.userId) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('You cannot add yourself as a friend')),
-          );
-        }
-        return;
-      }
-
-      // Check if already friends
-      final existingFriend = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.userId)
-          .collection('friends')
-          .doc(friendId)
-          .get();
-
-      if (existingFriend.exists) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('This user is already in your friends list')),
-          );
-        }
-        return;
-      }
-
-      // Batch write to add both friendships atomically
-      final batch = FirebaseFirestore.instance.batch();
-      // Add friend to current user's friends list
-      batch.set(
-        FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.userId)
-            .collection('friends')
-            .doc(friendId),
-        {
-          'addedAt': FieldValue.serverTimestamp(),
-          'isSharing': false,
-          'receiveAlerts': true, // Enable alerts by default
-        },
-      );
-
-      // Add current user to friend's friends list
-      batch.set(
-        FirebaseFirestore.instance
-            .collection('users')
-            .doc(friendId)
-            .collection('friends')
-            .doc(widget.userId),
-        {
-          'addedAt': FieldValue.serverTimestamp(),
-          'isSharing': false,
-          'receiveAlerts': true, // Enable alerts by default
-        },
-      );
-
-      await batch.commit();
-
-      // Send notification to the friend
-      final me = FirebaseAuth.instance.currentUser;
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(friendId)
-          .collection('notifications')
-          .add({
-        'type': 'friend_added',
-        'message':
-            '${me?.displayName ?? me?.email ?? me?.phoneNumber ?? 'Someone'} added you as a friend.',
-        'fromUserId': widget.userId,
-        'timestamp': FieldValue.serverTimestamp(),
-        'read': false,
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Friend added successfully')),
-        );
-        Navigator.pop(context, true); // Return true to indicate success
-      }
+      final result = await FriendService.forCurrentUser()
+          .sendRequest(_emailController.text);
+      if (!mounted) return;
+      final done = result == FriendRequestResult.sent ||
+          result == FriendRequestResult.accepted;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(switch (result) {
+          FriendRequestResult.sent =>
+            'Request sent. You will be friends once they accept.',
+          FriendRequestResult.accepted =>
+            'They had already asked you, so you are now friends',
+          FriendRequestResult.notFound => 'User not found',
+          FriendRequestResult.self => 'You cannot add yourself as a friend',
+          FriendRequestResult.alreadyFriends =>
+            'This user is already in your friends list',
+          FriendRequestResult.alreadySent =>
+            'You already sent a request. It is waiting for their answer.',
+        }),
+      ));
+      if (done) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to add friend: ${e.toString()}')),
+          SnackBar(content: Text('Failed to send request: $e')),
         );
       }
     } finally {

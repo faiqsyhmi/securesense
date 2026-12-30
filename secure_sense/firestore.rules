@@ -15,6 +15,17 @@ service cloud.firestore {
       return signedIn() && exists(friendPath(userId));
     }
 
+    // True when userId is accepting senderId's request, which uses it up: it
+    // cannot restore a friendship that senderId ends later.
+    function accepting(userId, senderId) {
+      let path = /databases/$(database)/documents/users/$(userId)/friendRequests/$(senderId);
+      return exists(path) && !existsAfter(path);
+    }
+    // The address the caller really signed in with, so it cannot be faked.
+    function signInContact() {
+      return request.auth.token.get('email', request.auth.token.get('phone_number', ''));
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId) || isFriendOf(userId);
       // "Add friend" looks a user up by e-mail, one result at a time.
@@ -43,12 +54,27 @@ service cloud.firestore {
       }
 
       match /friends/{friendId} {
-        allow read, write: if isOwner(userId);
-        // Adding a friend also adds the caller to the other side, but it can
-        // never grant the caller access to the other user's location.
-        allow create: if isOwner(friendId)
+        allow read, update: if isOwner(userId);
+        // Either side can end a friendship, for both.
+        allow delete: if isOwner(userId) || isOwner(friendId);
+        // Friendships are created by accepting a request, on both sides. This
+        // can never grant the caller access to the other user's location.
+        allow create: if (
+            (isOwner(userId) && accepting(userId, friendId))
+            || (isOwner(friendId) && accepting(friendId, userId)))
           && request.resource.data.keys().hasOnly(['addedAt', 'isSharing', 'receiveAlerts'])
           && request.resource.data.isSharing == false;
+      }
+
+      // The document id is the sender. Only the sender can create a request.
+      match /friendRequests/{senderId} {
+        allow read, delete: if isOwner(userId) || isOwner(senderId);
+        allow create: if isOwner(senderId) && senderId != userId
+          && request.resource.data.keys().hasOnly(['name', 'contact', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.contact == signInContact()
+          && request.resource.data.createdAt == request.time;
       }
 
       match /sosHistory/{sosId} {

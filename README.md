@@ -18,7 +18,7 @@
 
 ### 📍 Intelligent Location Services
 *   **Live Tracking:** High-precision real-time location sharing via Google Maps.
-*   **Safety Circles:** Add and monitor the real-time location of friends and family for mutual peace of mind.
+*   **Safety Circles:** Send friend requests to friends and family. Once they accept, you can share locations and SOS alerts. Either side can end the friendship at any time.
 *   **Geofencing:** See a notice when you arrive at or leave your saved places.
 
 ### 📊 Crime Analytics & Insights
