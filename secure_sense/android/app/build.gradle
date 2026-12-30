@@ -9,16 +9,16 @@ plugins {
 android {
     namespace = "com.example.secure_sense"
     compileSdk = flutter.compileSdkVersion // Use the compileSdkVersion from Flutter
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "27.0.12077973" // Required by the Firebase and location plugins
 
     compileOptions {
         coreLibraryDesugaringEnabled = true // Required by flutter_local_notifications
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     kotlinOptions {
-        jvmTarget = "1.8" // Ensure compatibility with Java 8
+        jvmTarget = "11"
     }
 
     defaultConfig {
