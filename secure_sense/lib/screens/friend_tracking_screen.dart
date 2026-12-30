@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../services/live_location.dart';
+
 // Color scheme
 const Color _primaryColor = Color(0xFF6C63FF);
 const Color _accentColor = Color(0xFF00D1FF);
@@ -12,11 +14,15 @@ const Color _darkColor = Color(0xFF1A1A2E);
 class FriendTrackingScreen extends StatefulWidget {
   final String userId;
   final LatLng? initialPosition;
+
+  /// Set when opened from an SOS: marks [initialPosition] with this name.
+  final String? sosContactName;
   
   const FriendTrackingScreen({
     super.key, 
     required this.userId,
-    this.initialPosition
+    this.initialPosition,
+    this.sosContactName,
   });
 
   @override
@@ -30,33 +36,43 @@ class FriendTrackingScreenState extends State<FriendTrackingScreen> {
   bool _isLoading = true;
   bool _mapReady = false;
   LatLng? _userLocation;
-  List<String> _activeFriendIds = [];
-  final double _maxLocationAgeMinutes = 15.0;
+  static const int _maxLocationAgeMinutes = 15;
+  static const Duration _retryInterval = Duration(seconds: 30);
 
-  // Track active listeners
-  List<StreamSubscription> _activeListeners = [];
   StreamSubscription? _friendsListSubscription;
+  final Map<String, StreamSubscription> _locationSubscriptions = {};
+  final Map<String, String> _friendNames = {};
+  Timer? _retryTimer;
 
+  CollectionReference<Map<String, dynamic>> get _users =>
+      FirebaseFirestore.instance.collection('users');
 
   @override
   void initState() {
     super.initState();
-    _initializeTracking();
-    if (widget.initialPosition != null) {
-      _userLocation = widget.initialPosition;
+    final sosPosition = widget.initialPosition;
+    if (sosPosition != null) {
+      _friendMarkers.add(Marker(
+        markerId: const MarkerId('sos'),
+        position: sosPosition,
+        infoWindow: InfoWindow(
+            title: widget.sosContactName ?? 'SOS',
+            snippet: 'Location when the alert was sent'),
+      ));
     }
-  }
-
-  Future<void> _initializeTracking() async {
-    await _getCurrentLocation();
-    _setupFriendListeners();
+    _listenToFriends();
+    _getCurrentLocation();
     _startMapTimeout();
+    // Access is refused while a friend is not sharing, which ends the listener.
+    // Ask again now and then so they appear once they start.
+    _retryTimer = Timer.periodic(_retryInterval, (_) => _listenToLocations());
   }
 
   Future<void> _getCurrentLocation() async {
     try {
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.best,
+        locationSettings:
+            const LocationSettings(accuracy: LocationAccuracy.high),
       );
       if (mounted) {
         setState(() {
@@ -70,80 +86,64 @@ class FriendTrackingScreenState extends State<FriendTrackingScreen> {
     }
   }
 
-void _setupFriendListeners() {
-  // Replace the existing _setupFriendListeners with this:
-  _friendsListSubscription = FirebaseFirestore.instance
-      .collection('users')
-      .doc(widget.userId)
-      .snapshots()
-      .listen((userSnapshot) {
-    if (userSnapshot.exists) {
-      final friends = (userSnapshot.data()!['friends'] as List<dynamic>? ?? [])
-          .whereType<String>()
-          .toList();
-      _processFriendList(friends);
-    }
-  });
-
-  _activeListeners.add(_friendsListSubscription!);
-}
-
-void _processFriendList(List<String> friendIds) {
-  // Remove outdated listeners
-  _activeFriendIds
-      .where((id) => !friendIds.contains(id))
-      .forEach(_removeFriendListener);
-
-  // Add new listeners
-  friendIds
-      .where((id) => !_activeFriendIds.contains(id))
-      .forEach(_addFriendListener);
-
-  _activeFriendIds = friendIds;
-}
-
-  void _addFriendListener(String friendId) {
-    final subscription = FirebaseFirestore.instance
-        .collection('users')
-        .doc(friendId)
-        .snapshots()
-        .listen((snapshot) => _handleFriendUpdate(friendId, snapshot));
-
-    _activeListeners.add(subscription);
+  void _listenToFriends() {
+    _friendsListSubscription =
+        _users.doc(widget.userId).collection('friends').snapshots().listen(
+      (snapshot) {
+        final ids = snapshot.docs.map((doc) => doc.id).toSet();
+        for (final id in _friendNames.keys.toSet().difference(ids)) {
+          _friendNames.remove(id);
+          _locationSubscriptions.remove(id)?.cancel();
+          _removeFriendMarker(id);
+        }
+        for (final id in ids.difference(_friendNames.keys.toSet())) {
+          _friendNames[id] = 'Friend';
+          _loadName(id);
+        }
+        _listenToLocations();
+      },
+      onError: (Object e) => debugPrint('Friends list unavailable: $e'),
+    );
   }
 
-  void _removeFriendListener(String friendId) {
-    if (mounted) {
-      setState(() {
-        _friendMarkers.removeWhere((m) => m.markerId.value == friendId);
-        _accuracyCircles.removeWhere((c) => c.circleId.value == friendId);
-      });
+  Future<void> _loadName(String friendId) async {
+    try {
+      final data = (await _users.doc(friendId).get()).data();
+      final name = data?['fullName'] ?? data?['name'];
+      if (name is String && name.isNotEmpty) _friendNames[friendId] = name;
+    } catch (e) {
+      debugPrint('Friend name unavailable: $e');
     }
   }
 
-void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
-  try {
-    final data = snapshot.data() as Map<String, dynamic>? ?? {};
-    final sharingStatus = data['isSharingLocation'] as bool? ?? false; // Changed field name
-    final geoPoint = data['location'] as GeoPoint?; // Changed field name
-    final timestamp = data['locationTimestamp']?.toDate(); // Changed field name
+  /// Subscribes to every friend that has no working listener.
+  void _listenToLocations() {
+    if (!mounted) return;
+    for (final id in _friendNames.keys) {
+      if (_locationSubscriptions.containsKey(id)) continue;
+      _locationSubscriptions[id] =
+          liveLocationRef(FirebaseFirestore.instance, id).snapshots().listen(
+        (snapshot) => _handleFriendUpdate(id, snapshot.data()),
+        onError: (Object _) {
+          _locationSubscriptions.remove(id)?.cancel();
+          _removeFriendMarker(id);
+        },
+      );
+    }
+  }
 
-    if (!sharingStatus || geoPoint == null) {
+  void _handleFriendUpdate(String friendId, Map<String, dynamic>? data) {
+    final geoPoint = data?['location'];
+    // Null for a moment on the writing device only; a friend always sees a value.
+    final timestamp = (data?['updatedAt'] as Timestamp?)?.toDate();
+    final visible = data?['isSharing'] == true || data?['sosActive'] == true;
+    if (!visible || geoPoint is! GeoPoint || _isLocationStale(timestamp)) {
       _removeFriendMarker(friendId);
       return;
     }
-
-    if (_isLocationStale(timestamp)) {
-      _removeFriendMarker(friendId);
-      return;
-    }
-
-    final accuracy = _parseAccuracy(data['locationAccuracy']);
-    _updateFriendMarker(friendId, geoPoint, accuracy, data['name'], timestamp);
-  } catch (e) {
-    debugPrint('Error processing friend data: $e');
+    _updateFriendMarker(friendId, geoPoint, _parseAccuracy(data?['accuracy']),
+        _friendNames[friendId], timestamp);
   }
-}
 
   bool _isLocationStale(DateTime? timestamp) {
     if (timestamp == null) return true;
@@ -177,7 +177,7 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
       circleId: CircleId(friendId),
       center: position,
       radius: accuracy,
-      fillColor: _primaryColor.withOpacity(0.2),
+      fillColor: _primaryColor.withValues(alpha: 0.2),
       strokeColor: _primaryColor,
       strokeWidth: 1,
     );
@@ -249,7 +249,7 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
             icon: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: _primaryColor.withOpacity(0.2),
+                color: _primaryColor.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.my_location),
@@ -261,12 +261,15 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
             icon: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: _primaryColor.withOpacity(0.2),
+                color: _primaryColor.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.refresh),
             ),
-            onPressed: _initializeTracking,
+            onPressed: () {
+              _getCurrentLocation();
+              _listenToLocations();
+            },
             tooltip: 'Refresh Data',
           ),
         ],
@@ -275,7 +278,7 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
   children: [
     GoogleMap(
       initialCameraPosition: CameraPosition(
-        target: _userLocation ?? const LatLng(3.1390, 101.6869),
+        target: widget.initialPosition ?? _userLocation ?? const LatLng(3.1390, 101.6869),
         zoom: 12,
       ),
       markers: _friendMarkers,
@@ -303,16 +306,16 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
             child: IgnorePointer(
               child: Container(
                 decoration: BoxDecoration(
-                  color: _darkColor.withOpacity(0.92), // Use _darkColor for background
+                  color: _darkColor.withValues(alpha: 0.92), // Use _darkColor for background
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 12,
                     ),
                   ],
                   border: Border.all(
-                    color: Colors.blue.withOpacity(0.12),
+                    color: Colors.blue.withValues(alpha: 0.12),
                     width: 1.2,
                   ),
                 ),
@@ -343,7 +346,7 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: _darkColor.withOpacity(0.8),
+                  color: _darkColor.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -374,7 +377,7 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
                 color: _darkColor,
                 border: Border(
                   top: BorderSide(
-                    color: Colors.white.withOpacity(0.1),
+                    color: Colors.white.withValues(alpha: 0.1),
                     width: 1,
                   ),
                 ),
@@ -383,7 +386,7 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
                 child: Text(
                   'No friends currently sharing location',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: Colors.white.withValues(alpha: 0.7),
                     fontSize: 16,
                   ),
                 ),
@@ -397,7 +400,8 @@ void _handleFriendUpdate(String friendId, DocumentSnapshot snapshot) {
   void dispose() {
     _mapController?.dispose();
     _friendsListSubscription?.cancel();
-    for (var sub in _activeListeners) {
+    _retryTimer?.cancel();
+    for (final sub in _locationSubscriptions.values) {
       sub.cancel();
     }
     super.dispose();

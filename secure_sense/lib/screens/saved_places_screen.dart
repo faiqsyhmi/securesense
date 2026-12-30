@@ -171,7 +171,7 @@ class SavedPlacesScreenState extends State<SavedPlacesScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -191,7 +191,7 @@ class SavedPlacesScreenState extends State<SavedPlacesScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                     suffixText: 'meters',
                     suffixStyle: TextStyle(color: Colors.white70),
                   ),
@@ -306,14 +306,14 @@ body: Stack(
                 Icon(
                   Icons.place,
                   size: 60,
-                  color: Colors.white.withOpacity(0.3),
+                  color: Colors.white.withValues(alpha: 0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'No saved places yet',
                   style: TextStyle(
                     fontSize: 18,
-                    color: Colors.white.withOpacity(0.7),
+                    color: Colors.white.withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -321,7 +321,7 @@ body: Stack(
                   'Tap the + button to add a new place',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.5),
+                    color: Colors.white.withValues(alpha: 0.5),
                   ),
                 ),
               ],
@@ -335,7 +335,7 @@ body: Stack(
                 margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade50.withOpacity(0.15),
+                  color: Colors.blue.shade50.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -366,10 +366,10 @@ body: Stack(
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.05),
+                        color: Colors.white.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.1),
+                          color: Colors.white.withValues(alpha: 0.1),
                         ),
                       ),
                       child: ListTile(
@@ -380,7 +380,7 @@ body: Stack(
                         leading: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: _primaryColor.withOpacity(0.2),
+                            color: _primaryColor.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -398,7 +398,7 @@ body: Stack(
                         subtitle: Text(
                           'Radius: ${place.geofenceRadius.toStringAsFixed(0)}m',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: Colors.white.withValues(alpha: 0.7),
                           ),
                         ),
                         trailing: Row(
@@ -431,7 +431,7 @@ body: Stack(
           if (_isLoading)
             Positioned.fill(
               child: Container(
-                color: Colors.black.withOpacity(0.3),
+                color: Colors.black.withValues(alpha: 0.3),
                 child: Center(
                   child: CircularProgressIndicator(
                     valueColor: AlwaysStoppedAnimation(_primaryColor),
@@ -508,7 +508,7 @@ body: Stack(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -528,7 +528,7 @@ body: Stack(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.05),
+                    fillColor: Colors.white.withValues(alpha: 0.05),
                     suffixText: 'meters',
                     suffixStyle: TextStyle(color: Colors.white70),
                   ),

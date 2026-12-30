@@ -1,49 +1,12 @@
 <?php
-// filepath: e:\Projects\flutter\secure_sense\web\securesense\admin\sync-firebase-users.php
-require_once '../db.php';
-session_start();
-
-// Security checks
-if (!isset($_SESSION['admin_logged_in']) || 
-    $_SESSION['ip_address'] !== $_SERVER['REMOTE_ADDR'] || 
-    $_SESSION['user_agent'] !== $_SERVER['HTTP_USER_AGENT']) {
-    session_destroy();
-    header('Location: index.php');
-    exit;
-}
-
-// Session timeout (30 minutes)
-if (time() - $_SESSION['last_activity'] > 1800) {
-    session_destroy();
-    header('Location: index.php?timeout=1');
-    exit;
-}
-$_SESSION['last_activity'] = time();
-
-// Handle manual sync trigger
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trigger_sync'])) {
-    $syncMessage = '';
-    $syncError = '';
-    
-    try {
-        // Call the import endpoint to trigger sync
-        $apiUrl = 'http://localhost/securesense/admin/import-users.php';
-        
-        // You would typically trigger this from Flutter app
-        // This is just a placeholder for manual testing
-        $syncMessage = 'Sync should be triggered from the Flutter app using the Admin Export screen.';
-        
-    } catch (Exception $e) {
-        $syncError = 'Sync failed: ' . $e->getMessage();
-    }
-}
+require_once __DIR__ . '/auth.php';
+requireAdmin();
 
 // Get sync logs
 try {
     $conn = getDbConnection();
     $logs = $conn->query("
         SELECT * FROM sync_logs 
-        WHERE sync_type = 'user_export' 
         ORDER BY created_at DESC 
         LIMIT 10
     ")->fetchAll();
@@ -73,7 +36,7 @@ try {
             <a href="dashboard.php" class="secondary-btn">
                 <i class="fas fa-dashboard"></i> Dashboard
             </a>
-            <form action="logout.php" method="POST" style="display: inline;">
+            <form action="logout.php" method="POST" style="display: inline;"><?= csrfField() ?>
                 <button type="submit" class="logout-btn">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </button>
@@ -82,54 +45,26 @@ try {
     </header>
 
     <main class="dashboard-content">
-        <?php if (isset($syncMessage) && !empty($syncMessage)): ?>
-            <div class="success-message"><?= $syncMessage ?></div>
-        <?php endif; ?>
-        
-        <?php if (isset($syncError) && !empty($syncError)): ?>
-            <div class="error-message"><?= $syncError ?></div>
-        <?php endif; ?>
-
         <section class="sync-section">
             <div class="sync-card">
                 <h2><i class="fas fa-cloud-sync"></i> Firebase User Sync</h2>
-                <p>Use the Flutter app's Admin Export screen to sync users from Firebase to MySQL.</p>
-                
+                <p>Copies every user document from Firestore into the admin database.</p>
+
                 <div class="instruction-steps">
-                    <h3>How to Sync:</h3>
+                    <h3>One-time setup</h3>
                     <ol>
-                        <li>Open the SecureSense Flutter app</li>
-                        <li>Navigate to Settings or Profile</li>
-                        <li>Find and tap "Admin Export"</li>
-                        <li>Tap "Export All Users to MySQL"</li>
-                        <li>Check the results here</li>
+                        <li>Firebase console &rarr; Project settings &rarr; Service accounts &rarr; Generate new private key</li>
+                        <li>Store the JSON file outside the web root, readable by the web server only</li>
+                        <li>Set <code>FIREBASE_SERVICE_ACCOUNT</code> in <code>config.local.php</code> to its path</li>
                     </ol>
                 </div>
-                
-                <div class="sync-info">
-                    <div class="info-card">
-                        <i class="fas fa-info-circle"></i>
-                        <div>
-                            <h4>API Endpoint</h4>
-                            <p><code>http://localhost/securesense/admin/import-users.php</code></p>
-                        </div>
-                    </div>
-                    
-                    <div class="info-card">
-                        <i class="fas fa-mobile-alt"></i>
-                        <div>
-                            <h4>Flutter Integration</h4>
-                            <p>The sync is triggered from the mobile app using the UserExportService.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <form method="POST" action="sync-firebase-users.php">
-                    <button type="submit" name="trigger_sync" class="action-btn">
-                        <i class="fas fa-sync-alt"></i> Test Endpoint
+
+                <form method="POST" action="user-management.php"><?= csrfField() ?>
+                    <button type="submit" name="sync_firebase" class="action-btn">
+                        <i class="fas fa-sync-alt"></i> Sync now
                     </button>
                 </form>
-                
+
                 <a href="user-management.php" class="secondary-btn">
                     <i class="fas fa-arrow-left"></i> Back to User Management
                 </a>
@@ -153,7 +88,7 @@ try {
                     <tbody>
                         <?php if (empty($logs)): ?>
                             <tr>
-                                <td colspan="5" class="no-data">No sync logs found. Trigger a sync from the Flutter app.</td>
+                                <td colspan="5" class="no-data">No syncs yet.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($logs as $log): ?>

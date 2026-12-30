@@ -1,169 +1,118 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../utils/app_constants.dart';
+
+/// Shows system notifications for alerts that arrive while the app is running.
 class NotificationService {
-  static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  static final FlutterLocalNotificationsPlugin _localNotifications = 
-      FlutterLocalNotificationsPlugin();
+  static final _plugin = FlutterLocalNotificationsPlugin();
+  static StreamSubscription<QuerySnapshot>? _inbox;
+  static StreamSubscription<String>? _tokenRefresh;
 
-  /// Initialize local notifications
-  static Future<void> initializeLocalNotifications() async {
-    const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-    
-    const InitializationSettings initializationSettings =
-        InitializationSettings(android: initializationSettingsAndroid);
-    
-    await _localNotifications.initialize(initializationSettings);
-  }
-
-  /// Send a local push notification (works without server)
-  static Future<void> sendLocalNotification({
-    required String title,
-    required String body,
-    Map<String, String>? payload,
-  }) async {
-    const AndroidNotificationDetails androidNotificationDetails =
-        AndroidNotificationDetails(
-      'sos_channel',
-      'SOS Alerts',
-      channelDescription: 'Emergency SOS notifications',
+  static const _details = NotificationDetails(
+    android: AndroidNotificationDetails(
+      AppConstants.notificationChannelId,
+      AppConstants.notificationChannelName,
+      channelDescription: AppConstants.notificationChannelDescription,
       importance: Importance.max,
       priority: Priority.high,
-      showWhen: true,
-    );
+      playSound: true,
+      sound: RawResourceAndroidNotificationSound('alarm'),
+      icon: '@mipmap/launcher_icon',
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidNotificationDetails);
+  // Alarm sound is for emergencies only; everything else uses a quiet channel.
+  static const _quietDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'general',
+      'General',
+      channelDescription: 'Friend and account notifications',
+      icon: '@mipmap/launcher_icon',
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
 
-    await _localNotifications.show(
-      DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      title,
-      body,
-      notificationDetails,
-      payload: payload?.toString(),
+  /// [onTap] receives the notification type, e.g. `sos`.
+  static Future<void> initialize({required void Function(String?) onTap}) async {
+    await _plugin.initialize(
+      const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/launcher_icon'),
+        iOS: DarwinInitializationSettings(),
+        macOS: DarwinInitializationSettings(),
+      ),
+      onDidReceiveNotificationResponse: (response) => onTap(response.payload),
     );
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(const AndroidNotificationChannel(
+          AppConstants.notificationChannelId,
+          AppConstants.notificationChannelName,
+          description: AppConstants.notificationChannelDescription,
+          importance: Importance.max,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound('alarm'),
+        ));
   }
 
-  /// Initialize notification listening for current user
-  static Future<void> initializeNotificationListener(String userId) async {
-    try {
-      // Initialize local notifications
-      await initializeLocalNotifications();
-      
-      // Listen to new notifications in Firestore
-      _firestore
-          .collection('users')
-          .doc(userId)
-          .collection('notifications')
-          .where('read', isEqualTo: false)
-          .snapshots()
-          .listen((snapshot) {
-        for (var change in snapshot.docChanges) {
-          if (change.type == DocumentChangeType.added) {
-            final notification = change.doc.data() as Map<String, dynamic>;
-            _handleNewNotification(notification);
-          }
+  static Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    String? type,
+  }) =>
+      _plugin.show(id, title, body, type == 'sos' ? _details : _quietDetails,
+          payload: type);
+
+  /// Listens for [userId]'s unread notifications and keeps the push token fresh.
+  static Future<void> start(String userId) async {
+    await stop();
+    final user = FirebaseFirestore.instance.collection('users').doc(userId);
+
+    _inbox = user
+        .collection('notifications')
+        .where('read', isEqualTo: false)
+        .snapshots()
+        .listen(
+      (snapshot) {
+        for (final change in snapshot.docChanges) {
+          if (change.type != DocumentChangeType.added) continue;
+          final data = change.doc.data() ?? {};
+          show(
+            id: change.doc.id.hashCode & 0x7fffffff,
+            title: data['title'] as String? ?? 'SecureSense',
+            body: data['message'] as String? ?? 'You have a new notification',
+            type: data['type'] as String?,
+          ).catchError((Object e) => debugPrint('Notification not shown: $e'));
         }
-      });
-
-      print('✅ Notification listener initialized for user: $userId');
-    } catch (e) {
-      print('❌ Error initializing notification listener: $e');
-    }
-  }
-
-  /// Handle new notification with local push notification
-  static Future<void> _handleNewNotification(Map<String, dynamic> notificationData) async {
-    print('🔔 New notification received: ${notificationData['message']}');
-    
-    final title = notificationData['title'] ?? 'SecureSense Alert';
-    final message = notificationData['message'] ?? 'You have a new notification';
-    
-    // Show local notification
-    await sendLocalNotification(
-      title: title,
-      body: message,
-      payload: {
-        'type': notificationData['type'] ?? '',
-        'fromUserId': notificationData['fromUserId'] ?? '',
       },
+      onError: (Object e) => debugPrint('Notification listener stopped: $e'),
     );
-  }
 
-  /// Peer-to-peer notification using Firestore only (no Cloud Functions needed)
-  static Future<bool> sendP2PNotification({
-    required String fromUserId,
-    required String toUserId,
-    required String type,
-    required String message,
-    required Map<String, dynamic> additionalData,
-  }) async {
+    Future<void> saveToken(String token) =>
+        user.set({'fcmToken': token}, SetOptions(merge: true));
+    _tokenRefresh = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      saveToken(token)
+          .catchError((Object e) => debugPrint('Push token not saved: $e'));
+    });
     try {
-      // Create a notification document that both users can access
-      final notificationId = _firestore.collection('notifications').doc().id;
-      
-      // Store in global notifications collection
-      await _firestore.collection('notifications').doc(notificationId).set({
-        'fromUserId': fromUserId,
-        'toUserId': toUserId,
-        'type': type,
-        'message': message,
-        'timestamp': FieldValue.serverTimestamp(),
-        'read': false,
-        'data': additionalData,
-      });
-
-      // Also add to recipient's personal notifications collection
-      // This will trigger the real-time listener above
-      await _firestore
-          .collection('users')
-          .doc(toUserId)
-          .collection('notifications')
-          .add({
-        'fromUserId': fromUserId,
-        'type': type,
-        'title': _getTitleForType(type),
-        'message': message,
-        'timestamp': FieldValue.serverTimestamp(),
-        'read': false,
-        'data': additionalData,
-        'globalNotificationId': notificationId,
-      });
-
-      print('✅ P2P notification sent from $fromUserId to $toUserId');
-      return true;
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) await saveToken(token);
     } catch (e) {
-      print('❌ Error sending P2P notification: $e');
-      return false;
+      debugPrint('Push token unavailable: $e');
     }
   }
 
-  /// Get appropriate title for notification type
-  static String _getTitleForType(String type) {
-    switch (type) {
-      case 'sos':
-        return 'SOS Emergency Alert';
-      case 'friend_request':
-        return 'Friend Request';
-      case 'location_update':
-        return 'Location Update';
-      default:
-        return 'SecureSense Notification';
-    }
-  }
-
-  /// Mark notification as read
-  static Future<void> markNotificationAsRead(String userId, String notificationId) async {
-    try {
-      await _firestore
-          .collection('users')
-          .doc(userId)
-          .collection('notifications')
-          .doc(notificationId)
-          .update({'read': true});
-    } catch (e) {
-      print('❌ Error marking notification as read: $e');
-    }
+  static Future<void> stop() async {
+    await _inbox?.cancel();
+    await _tokenRefresh?.cancel();
+    _inbox = null;
+    _tokenRefresh = null;
   }
 }

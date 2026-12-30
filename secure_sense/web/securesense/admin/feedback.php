@@ -1,23 +1,6 @@
 <?php
-require_once '../db.php';
-session_start();
-
-// Security checks
-if (!isset($_SESSION['admin_logged_in']) || 
-    $_SESSION['ip_address'] !== $_SERVER['REMOTE_ADDR'] || 
-    $_SESSION['user_agent'] !== $_SERVER['HTTP_USER_AGENT']) {
-    session_destroy();
-    header('Location: index.php');
-    exit;
-}
-
-// Session timeout (30 minutes)
-if (time() - $_SESSION['last_activity'] > 1800) {
-    session_destroy();
-    header('Location: index.php?timeout=1');
-    exit;
-}
-$_SESSION['last_activity'] = time();
+require_once __DIR__ . '/auth.php';
+requireAdmin();
 
 $message = '';
 $error = '';
@@ -57,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn = getDbConnection();
             $stmt = $conn->prepare("UPDATE feedback SET admin_response = ?, responded_at = NOW(), is_read = 1 WHERE id = ?");
             $stmt->execute([$response, $feedbackId]);
-            $message = "Response sent successfully";
+            $message = "Response saved";
         } catch (PDOException $e) {
             error_log("Response error: " . $e->getMessage());
             $error = "Failed to send response";
@@ -69,8 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $statusFilter = $_GET['status'] ?? '';
 $typeFilter = $_GET['type'] ?? '';
 $moodFilter = $_GET['mood'] ?? '';
-$sortBy = $_GET['sort'] ?? 'timestamp';
-$sortOrder = $_GET['order'] ?? 'DESC';
+$sortBy = oneOf($_GET['sort'] ?? '', ['timestamp', 'rating', 'feedback_type', 'mood'], 'timestamp');
+$sortOrder = oneOf($_GET['order'] ?? '', ['ASC', 'DESC'], 'DESC');
 
 // Build query with filters
 $whereConditions = [];
@@ -124,7 +107,7 @@ try {
 
 } catch(PDOException $e) {
     error_log("Feedback error: ".$e->getMessage());
-    $error = "Unable to load feedback data: " . $e->getMessage();
+    $error = "Unable to load feedback data";
     $feedbackList = [];
     $totalFeedback = $unreadFeedback = $respondedFeedback = $recentFeedback = $avgRating = 0;
     $feedbackTypes = $feedbackMoods = [];
@@ -172,7 +155,7 @@ function getMoodColor($mood) {
             <a href="user-management.php" class="action-btn">
                 <i class="fas fa-users"></i> Users
             </a>
-            <form action="logout.php" method="POST" style="display: inline;">
+            <form action="logout.php" method="POST" style="display: inline;"><?= csrfField() ?>
                 <button type="submit" class="logout-btn">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </button>
@@ -304,7 +287,7 @@ function getMoodColor($mood) {
                             <div class="feedback-header">
                                 <div class="user-info">
                                     <div class="user-avatar-placeholder">
-                                        <?= strtoupper(substr($feedback['display_name'] ?? 'U', 0, 1)) ?>
+                                        <?= initial($feedback['display_name']) ?>
                                     </div>
                                     <div class="user-details">
                                         <h4><?= htmlspecialchars($feedback['display_name'] ?? 'Anonymous User') ?></h4>
@@ -364,7 +347,7 @@ function getMoodColor($mood) {
                                 
                                 <div class="feedback-actions">
                                     <?php if (!$feedback['is_read']): ?>
-                                        <form method="POST" style="display: inline;">
+                                        <form method="POST" style="display: inline;"><?= csrfField() ?>
                                             <input type="hidden" name="feedback_id" value="<?= $feedback['id'] ?>">
                                             <button type="submit" name="mark_read" class="btn-small btn-info" title="Mark as Read">
                                                 <i class="fas fa-check"></i>
@@ -373,13 +356,14 @@ function getMoodColor($mood) {
                                     <?php endif; ?>
                                     
                                     <button type="button" class="btn-small btn-success" 
-                                            onclick="openResponseModal(<?= $feedback['id'] ?>, '<?= htmlspecialchars($feedback['admin_response'] ?? '', ENT_QUOTES) ?>')"
+                                            data-response="<?= e($feedback['admin_response']) ?>"
+                                            onclick="openResponseModal(<?= (int) $feedback['id'] ?>, this.dataset.response)"
                                             title="<?= $feedback['admin_response'] ? 'Edit Response' : 'Respond' ?>">
                                         <i class="fas fa-reply"></i>
                                     </button>
                                     
                                     <form method="POST" style="display: inline;" 
-                                          onsubmit="return confirm('Are you sure you want to delete this feedback?')">
+                                          onsubmit="return confirm('Are you sure you want to delete this feedback?')"><?= csrfField() ?>
                                         <input type="hidden" name="feedback_id" value="<?= $feedback['id'] ?>">
                                         <button type="submit" name="delete_feedback" class="btn-small btn-danger" title="Delete">
                                             <i class="fas fa-trash"></i>
@@ -399,7 +383,7 @@ function getMoodColor($mood) {
         <div class="modal-content">
             <span class="close">&times;</span>
             <h2><i class="fas fa-reply"></i> Respond to Feedback</h2>
-            <form method="POST">
+            <form method="POST"><?= csrfField() ?>
                 <input type="hidden" name="feedback_id" id="modalFeedbackId">
                 <div class="form-group">
                     <label for="admin_response">Your Response:</label>

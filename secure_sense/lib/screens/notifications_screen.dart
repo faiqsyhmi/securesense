@@ -56,7 +56,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         _handleRealtimeUpdate(snapshot);
       },
       onError: (error) {
-        print("Error listening to notifications: $error");
+        debugPrint("Error listening to notifications: $error");
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -86,7 +86,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
     // Update unread count
     final unreadCount = currentNotifications
-        .where((doc) => !(doc.data() as Map<String, dynamic>)['read'])
+        .where((doc) => !((doc.data() as Map<String, dynamic>)['read'] ?? false))
         .length;
 
     setState(() {
@@ -360,11 +360,13 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         }
         await batch.commit();
       }
+      if (!mounted) return;
       // Update unread count immediately
       setState(() {
         _unreadCount = 0;
       });
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error marking as read: $e')),
       );
@@ -387,6 +389,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       }
     }
 
+    if (!mounted) return;
     if (notification['type'] == 'sos' || notification['type'] == 'sos_update') {
       final location = notification['location'] as GeoPoint?;
       if (location != null) {
@@ -394,7 +397,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           context,
           MaterialPageRoute(
             builder: (_) => FriendTrackingScreen(
-              userId: notification['fromUserId'] ?? '',
+              userId: widget.userId,
+              sosContactName: notification['fromUserName'] as String? ?? 'SOS',
               initialPosition: LatLng(location.latitude, location.longitude),
             ),
           ),
@@ -403,7 +407,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(
-                  'No location data available, your friend may have cancelled the SOS alert.')),
+                  'No location was available when this alert was sent. Check Track Friends for live updates.')),
         );
       }
     } else if (notification['type'] == 'friend_added') {
@@ -426,6 +430,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         throw 'Could not launch $phoneNumber';
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Could not launch call: $e'),
@@ -799,6 +804,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           .doc(docId)
           .delete();
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -812,6 +818,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -830,6 +837,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   Future<void> _refreshNotifications() async {
     setState(() => _isLoading = true);
     await Future.delayed(Duration(milliseconds: 500));
+    if (!mounted) return;
     setState(() => _isLoading = false);
   }
 
@@ -878,6 +886,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
         await batch.commit();
 
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -891,6 +900,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
         );
       } catch (e) {
+      if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(

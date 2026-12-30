@@ -1,23 +1,6 @@
 <?php
-require_once '../db.php';
-session_start();
-
-// Security checks
-if (!isset($_SESSION['admin_logged_in']) || 
-    $_SESSION['ip_address'] !== $_SERVER['REMOTE_ADDR'] || 
-    $_SESSION['user_agent'] !== $_SERVER['HTTP_USER_AGENT']) {
-    session_destroy();
-    header('Location: index.php');
-    exit;
-}
-
-// Session timeout (30 minutes)
-if (time() - $_SESSION['last_activity'] > 1800) {
-    session_destroy();
-    header('Location: index.php?timeout=1');
-    exit;
-}
-$_SESSION['last_activity'] = time();
+require_once __DIR__ . '/auth.php';
+requireAdmin();
 
 try {
     $conn = getDbConnection();
@@ -96,6 +79,9 @@ try {
 } catch(PDOException $e) {
     error_log("Analytics error: ".$e->getMessage());
     $error = "Unable to load analytics data";
+    $totalUsers = $activeUsers = $inactiveUsers = $recentUsers = 0;
+    $totalCrimeRecords = $totalCrimeCount = $recentCrimeData = 0;
+    $userTrends = $topStates = $crimeTypes = $crimeTrends = $topDistricts = [];
 }
 ?>
 <!DOCTYPE html>
@@ -119,7 +105,7 @@ try {
             <a href="user-management.php" class="action-btn">
                 <i class="fas fa-users"></i> Users
             </a>
-            <form action="logout.php" method="POST" style="display: inline;">
+            <form action="logout.php" method="POST" style="display: inline;"><?= csrfField() ?>
                 <button type="submit" class="logout-btn">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </button>
@@ -130,7 +116,7 @@ try {
     <main class="dashboard-content">
         <?php if (isset($error)): ?>
             <div class="error-message">
-                <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+                <i class="fas fa-exclamation-circle"></i> <?= e($error) ?>
             </div>
         <?php endif; ?>
 
@@ -287,7 +273,7 @@ try {
                             </thead>
                             <tbody>
                                 <?php foreach (array_slice($crimeTypes, 0, 10) as $crime): ?>
-                                    <?php $percentage = ($crime['total_count'] / $totalCrimeCount) * 100; ?>
+                                    <?php $percentage = ($crime["total_count"] / max($totalCrimeCount, 1)) * 100; ?>
                                     <tr>
                                         <td><?= htmlspecialchars($crime['type']) ?></td>
                                         <td><span class="count-badge"><?= number_format($crime['total_count']) ?></span></td>
@@ -622,10 +608,10 @@ try {
         new Chart(userTrendsCtx, {
             type: 'line',
             data: {
-                labels: <?= json_encode(array_column($userTrends, 'month')) ?>,
+                labels: <?= jsJson(array_column($userTrends, 'month')) ?>,
                 datasets: [{
                     label: 'New Users',
-                    data: <?= json_encode(array_column($userTrends, 'count')) ?>,
+                    data: <?= jsJson(array_column($userTrends, 'count')) ?>,
                     borderColor: '#3b82f6',
                     backgroundColor: 'rgba(59, 130, 246, 0.1)',
                     tension: 0.4,
@@ -684,10 +670,10 @@ try {
         new Chart(crimeTrendsCtx, {
             type: 'bar',
             data: {
-                labels: <?= json_encode(array_column($crimeTrends, 'month')) ?>,
+                labels: <?= jsJson(array_column($crimeTrends, 'month')) ?>,
                 datasets: [{
                     label: 'Crime Cases',
-                    data: <?= json_encode(array_column($crimeTrends, 'total_crimes')) ?>,
+                    data: <?= jsJson(array_column($crimeTrends, 'total_crimes')) ?>,
                     backgroundColor: 'rgba(239, 68, 68, 0.8)',
                     borderColor: '#dc2626',
                     borderWidth: 1
@@ -720,10 +706,10 @@ try {
         new Chart(topStatesCtx, {
             type: 'horizontalBar',
             data: {
-                labels: <?= json_encode(array_column($topStates, 'state')) ?>,
+                labels: <?= jsJson(array_column($topStates, 'state')) ?>,
                 datasets: [{
                     label: 'Total Crime Cases',
-                    data: <?= json_encode(array_column($topStates, 'total_crimes')) ?>,
+                    data: <?= jsJson(array_column($topStates, 'total_crimes')) ?>,
                     backgroundColor: 'rgba(139, 92, 246, 0.8)',
                     borderColor: '#7c3aed',
                     borderWidth: 1
@@ -757,9 +743,9 @@ try {
         new Chart(crimeTypesCtx, {
             type: 'pie',
             data: {
-                labels: <?= json_encode(array_slice(array_column($crimeTypes, 'type'), 0, 8)) ?>,
+                labels: <?= jsJson(array_slice(array_column($crimeTypes, 'type'), 0, 8)) ?>,
                 datasets: [{
-                    data: <?= json_encode(array_slice(array_column($crimeTypes, 'total_count'), 0, 8)) ?>,
+                    data: <?= jsJson(array_slice(array_column($crimeTypes, 'total_count'), 0, 8)) ?>,
                     backgroundColor: [
                         '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
                         '#8b5cf6', '#06b6d4', '#84cc16', '#f97316'

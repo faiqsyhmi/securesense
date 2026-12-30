@@ -1,23 +1,6 @@
 <?php
-require_once '../db.php';
-session_start();
-
-// Security checks
-if (!isset($_SESSION['admin_logged_in']) || 
-    $_SESSION['ip_address'] !== $_SERVER['REMOTE_ADDR'] || 
-    $_SESSION['user_agent'] !== $_SERVER['HTTP_USER_AGENT']) {
-    session_destroy();
-    header('Location: index.php');
-    exit;
-}
-
-// Session timeout (30 minutes)
-if (time() - $_SESSION['last_activity'] > 1800) {
-    session_destroy();
-    header('Location: index.php?timeout=1');
-    exit;
-}
-$_SESSION['last_activity'] = time();
+require_once __DIR__ . '/auth.php';
+requireAdmin();
 
 // Handle CSV file upload
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['crime_csv'])) {
@@ -47,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['crime_csv'])) {
         // Prepare SQL statement
         $stmt = $conn->prepare("INSERT INTO crime_data (state, district, category, type, date, count) VALUES (?, ?, ?, ?, ?, ?)");
         
+        $conn->beginTransaction(); // one commit instead of one per row
         $importedRows = 0;
         $skippedRows = 0;
         
@@ -62,15 +46,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['crime_csv'])) {
                 $district = trim($row[1]);
                 $category = trim($row[2]);
                 $type = trim($row[3]);
-                $date = date('Y-m-d', strtotime(trim($row[4])));
-                $count = (int)trim($row[5]);
+                $date = DateTime::createFromFormat('!Y-m-d', trim($row[4]));
+                $count = filter_var(trim($row[5]), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
                 
-                if (empty($state) || empty($district) || empty($type) || empty($date) || $count < 0) {
+                if ($state === '' || $district === '' || $type === '' || !$date || $date->format('Y-m-d') !== trim($row[4]) || $count === false) {
                     $skippedRows++;
                     continue;
                 }
                 
-                $stmt->execute([$state, $district, $category, $type, $date, $count]);
+                $stmt->execute([$state, $district, $category, $type, $date->format('Y-m-d'), $count]);
                 $importedRows++;
             } catch (Exception $e) {
                 $skippedRows++;
@@ -79,12 +63,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['crime_csv'])) {
         }
         
         fclose($csvFile);
+        $conn->commit();
         
         $successMessage = "CSV imported successfully! $importedRows records added.";
         if ($skippedRows > 0) {
             $successMessage .= " $skippedRows rows skipped due to errors.";
         }
         
+    } catch (PDOException $e) {
+        error_log("CSV import error: " . $e->getMessage());
+        $errorMessage = "Failed to import CSV: database error";
     } catch (Exception $e) {
         error_log("CSV import error: " . $e->getMessage());
         $errorMessage = "Failed to import CSV: " . $e->getMessage();
@@ -134,7 +122,7 @@ try {
                 <i class="fas fa-users"></i> Manage Users
             </a>
             
-            <form action="logout.php" method="POST" style="display: inline;">
+            <form action="logout.php" method="POST" style="display: inline;"><?= csrfField() ?>
                 <button type="submit" class="logout-btn">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </button>
@@ -145,19 +133,19 @@ try {
     <main class="dashboard-content">
         <?php if (isset($dashboardError)): ?>
             <div class="error-message">
-                <i class="fas fa-exclamation-circle"></i> <?= $dashboardError ?>
+                <i class="fas fa-exclamation-circle"></i> <?= e($dashboardError) ?>
             </div>
         <?php endif; ?>
         
         <?php if (isset($successMessage)): ?>
             <div class="success-message">
-                <i class="fas fa-check-circle"></i> <?= $successMessage ?>
+                <i class="fas fa-check-circle"></i> <?= e($successMessage) ?>
             </div>
         <?php endif; ?>
         
         <?php if (isset($errorMessage)): ?>
             <div class="error-message">
-                <i class="fas fa-exclamation-circle"></i> <?= $errorMessage ?>
+                <i class="fas fa-exclamation-circle"></i> <?= e($errorMessage) ?>
             </div>
         <?php endif; ?>
 
@@ -328,7 +316,7 @@ try {
             <div class="modal-content">
                 <span class="close">&times;</span>
                 <h2><i class="fas fa-upload"></i> Upload Crime Data CSV</h2>
-                <form method="POST" action="dashboard.php" enctype="multipart/form-data">
+                <form method="POST" action="dashboard.php" enctype="multipart/form-data"><?= csrfField() ?>
                     <div class="form-group">
                         <label for="crime_csv">Select CSV File:</label>
                         <input type="file" id="crime_csv" name="crime_csv" accept=".csv" required>

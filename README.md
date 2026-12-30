@@ -12,14 +12,14 @@
 ## ✨ Key Features
 
 ### 🚨 Smart Emergency Response
-*   **Panic Button:** Instant SOS trigger to notify emergency contacts and authorities.
-*   **AI Fall Detection:** Sophisticated machine learning models analyze accelerometer and gyroscope data to detect falls automatically and alert help.
+*   **Panic Button:** One tap alerts your friends with your location and shows whether each alert was delivered. It does not contact the authorities; a separate button dials 999.
+*   **Fall Detection:** Runs on the phone, with no server or connection needed. A free fall, an impact and then stillness starts a 30-second countdown that sends an SOS unless cancelled.
 *   **Alert History:** Detailed logs of all safety incidents and notifications.
 
 ### 📍 Intelligent Location Services
 *   **Live Tracking:** High-precision real-time location sharing via Google Maps.
 *   **Safety Circles:** Add and monitor the real-time location of friends and family for mutual peace of mind.
-*   **Geofencing:** Get notified when loved ones arrive at or leave specific locations.
+*   **Geofencing:** See a notice when you arrive at or leave your saved places.
 
 ### 📊 Crime Analytics & Insights
 *   **Trend Analysis:** Visualize crime data trends in your current or searched area.
@@ -28,8 +28,8 @@
 
 ### 🔒 Privacy & Security First
 *   **Secure Authentication:** Powered by Firebase Auth for industry-standard security.
-*   **Encrypted Storage:** All personal and location data is handled with strict privacy protocols.
-*   **Account Control:** Full user autonomy, including account termination and data deletion features.
+*   **Consent-Based Location:** Friends see your live location only while you share it and only if you enabled it for them, or during an active SOS. Firestore rules enforce this.
+*   **Account Control:** Deactivate and reactivate your account at any time.
 
 ---
 
@@ -39,7 +39,7 @@
 | :--- | :--- | :--- |
 | **Frontend** | [Flutter](https://flutter.dev) | Cross-platform mobile (iOS/Android) & Desktop |
 | **Backend** | [Firebase](https://firebase.google.com) | Auth, Firestore (NoSQL), Storage, Cloud Messaging |
-| **AI/ML Core** | [Python](https://www.python.org/) & [Flask](https://flask.palletsprojects.com/) | Sensor data analysis & fall detection model hosting |
+| **ML Experiment** | [Python](https://www.python.org/) & [Flask](https://flask.palletsprojects.com/) | Depth-camera posture model (not used by the app) |
 | **Admin Panel** | [PHP](https://www.php.net/) | Web-based user management and administrative dashboard |
 | **Database** | Firestore & MySQL | Real-time app data and structured administrative data |
 
@@ -48,9 +48,9 @@
 ## 🚀 Getting Started
 
 ### Prerequisites
-*   **Flutter SDK** (^3.6.0)
-*   **Python 3.x** (for AI server)
-*   **PHP 7.4+** (for admin backend)
+*   **Flutter SDK** 3.32 or newer
+*   **Python 3.10+** (only for the ML experiment)
+*   **PHP 8.0+** with `pdo_mysql`, `curl` and `openssl`, and **MySQL/MariaDB** (for the admin backend)
 *   **Firebase Account** with a configured project
 
 ### Installation
@@ -61,24 +61,47 @@
     cd securesense
     ```
 
-2.  **Setup Flutter Client:**
+2.  **Deploy the Firebase rules** (the app relies on them; deploy them together with the app update):
     ```bash
     cd secure_sense
+    firebase deploy --only firestore:rules,storage
+    ```
+
+3.  **Set up the PHP backend** in `secure_sense/web/securesense`:
+    ```bash
+    cp config.example.php config.local.php   # then edit it
+    php database/setup.php                   # creates/upgrades tables, sets the admin password
+    ```
+    Run `setup.php` after every update too. It never deletes data.
+
+4.  **Run the app** from `secure_sense`:
+    ```bash
+    cp .env.example .env   # then edit it; the build needs this file
     flutter pub get
     flutter run
     ```
+    Debug builds may use an `http://` backend. Release builds need `https://`.
 
-3.  **Start AI Server:**
-    ```bash
-    cd secure_sense/ai
-    pip install -r requirements.txt # If available, or install flask, numpy, joblib
-    python ai_server.py
-    ```
+### Tests
 
-4.  **Configure Environment:**
-    *   Add your `google_maps_api_key` to Android/iOS configurations.
-    *   Setup Firebase `google-services.json` and `GoogleService-Info.plist`.
-    *   Create a `.env` file in the root of `secure_sense/` with required API keys.
+From `secure_sense`:
+```bash
+flutter analyze && flutter test
+(cd rules_test && npm install && npm test)          # Firestore rules, needs Java
+(cd ai && pip install -r requirements.txt pytest && pytest)
+# The scratch database is wiped:
+(cd web && DB_NAME=securesense_test DB_USER=... DB_PASS=... python3 -m unittest tests/test_backend.py)
+```
+
+---
+
+## ⚠️ Known Limitations
+
+SecureSense is not a certified safety device. Do not rely on it as your only way to get help.
+
+*   **SOS alerts reach a friend only while SecureSense is running on their phone.** Waking a closed app needs a server-side push (a Cloud Function), which is currently disabled.
+*   **Fall detection works only while the app is running**, and its thresholds have not been validated on recordings of real falls.
+*   The model in `ai/` was trained on depth-camera features, not phone sensors, so it cannot detect falls from a phone.
 
 ---
 
@@ -86,7 +109,8 @@
 
 *   **/secure_sense**: Main Flutter application codebase.
     *   `/lib`: Application logic, screens (Auth, Map, Tracking, SOS), and services.
-    *   `/ai`: Python-based AI model and inference server for fall detection.
+    *   `/ai`: Depth-camera posture model and inference server (experiment).
+    *   `/rules_test`: Tests for the Firestore security rules.
     *   `/web`: PHP-based administrative backend and landing pages.
 *   **/Report**: Project documentation and research findings.
 *   **/assets**: Global assets including icons and alarm sounds.

@@ -1,623 +1,209 @@
-import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:vibration/vibration.dart';
-import 'package:geolocator/geolocator.dart';
-import '../services/notification_service.dart';
+
+import '../services/sos_service.dart';
+import '../utils/app_constants.dart';
 
 class PanicAlertScreen extends StatefulWidget {
+  const PanicAlertScreen({required this.userId, super.key, this.service});
+
   final String userId;
-  const PanicAlertScreen({required this.userId, super.key});
-  @override
-  PanicAlertScreenState createState() => PanicAlertScreenState();
-}
-
-class PanicAlertScreenState extends State<PanicAlertScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  bool _isExpanded = false;
-  bool _alertActive = false;
-  List<Map<String, dynamic>> _emergencyContacts = [];
-  bool _isLoadingContacts = true;
-  String? _sosAlertId;
-  Timer? _periodicTimer;
+  final SosService? service;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-    _loadEmergencyContacts();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _periodicTimer?.cancel();
-    super.dispose();
-  }  Future<void> _loadEmergencyContacts() async {
-    setState(() {
-      _isLoadingContacts = true;
-    });
-    
-    try {
-      print('🔍 Loading emergency contacts for user: ${widget.userId}');
-        // Use a single query with limit to improve performance
-      QuerySnapshot friendsSnapshot;
-      try {
-        friendsSnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.userId)
-            .collection('friends')
-            .where('receiveAlerts', isEqualTo: true)
-            .limit(20) // Limit contacts for performance
-            .get(const GetOptions(source: Source.cache));
-      } catch (e) {
-        // If cache fails, get from server
-        friendsSnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.userId)
-            .collection('friends')
-            .where('receiveAlerts', isEqualTo: true)
-            .limit(20)
-            .get();
-      }
-      
-      print('� Found ${friendsSnapshot.docs.length} friends with receiveAlerts=true');
-      
-      // Use batch operations to reduce Firestore calls
-      final List<String> friendIds = friendsSnapshot.docs.map((doc) => doc.id).toList();
-      
-      if (friendIds.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _emergencyContacts = [];
-            _isLoadingContacts = false;
-          });
-        }
-        return;
-      }      // Batch fetch user data (max 10 at a time due to Firestore 'in' query limit)
-      final List<Map<String, dynamic>> contacts = [];
-      for (int i = 0; i < friendIds.length; i += 10) {
-        final batch = friendIds.skip(i).take(10).toList();
-        
-        QuerySnapshot usersSnapshot;
-        try {
-          // Try cache first
-          usersSnapshot = await FirebaseFirestore.instance
-              .collection('users')
-              .where(FieldPath.documentId, whereIn: batch)
-              .get(const GetOptions(source: Source.cache));
-        } catch (e) {
-          // If cache fails, get from server
-          usersSnapshot = await FirebaseFirestore.instance
-              .collection('users')
-              .where(FieldPath.documentId, whereIn: batch)
-              .get();
-        }
-        
-        for (var userDoc in usersSnapshot.docs) {
-          final userData = userDoc.data() as Map<String, dynamic>;
-          contacts.add({
-            'id': userDoc.id,
-            'name': userData['name'] ?? 'Unknown',
-            'email': userData['email'] ?? '',
-            'phoneNumber': userData['phoneNumber'] ?? '',
-          });
-        }
-      }
-      
-      print('📊 Final emergency contacts count: ${contacts.length}');
-      
-      if (mounted) {
-        setState(() {
-          _emergencyContacts = contacts;
-          _isLoadingContacts = false;
-        });
-      }
-    } catch (e) {
-      print('❌ Error loading contacts: $e');
-      if (mounted) {
-        setState(() {
-          _isLoadingContacts = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading contacts: $e')),
-        );
-      }
-    }
-  }
-
-Future<void> _triggerSOS() async {
-  if (_alertActive) {
-    await _cancelSOS();
-    return;
-  }
-
-  // Update UI immediately for better responsiveness
-  setState(() {
-    _isExpanded = true;
-    _alertActive = true;
-  });
-  _controller.forward();
-
-  // Vibrate device
-  if (await Vibration.hasVibrator()) {
-    Vibration.vibrate(duration: 1000);
-  }
-
-  // Show immediate feedback to user
-  if (mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Triggering SOS alert...')),
-    );
-  }
-
-  // Perform heavy operations asynchronously
-  _performSOSOperations();
+  State<PanicAlertScreen> createState() => _PanicAlertScreenState();
 }
 
-Future<void> _performSOSOperations() async {
-  try {
-    // Get location and update user data in parallel
-    final futures = <Future>[
-      _getCurrentPositionSafely(),
-      _createSOSRecord(),
-    ];
-    
-    final results = await Future.wait(futures, eagerError: false);
-    final Position? currentPosition = results[0] as Position?;
-    
-    // Update location if available
-    if (currentPosition != null) {
-      await _updateUserLocation(currentPosition);
-      await _updateSOSLocationIfExists(currentPosition);
-    }
+class _PanicAlertScreenState extends State<PanicAlertScreen> {
+  late final SosService _sos = widget.service ?? SosService.instance;
 
-    // Notify contacts asynchronously (don't wait for completion)
-    _notifyContactsAsync(currentPosition);
-    
-    // Start location updates
-    _startPeriodicLocationUpdates();
-    
-    print('📊 SOS Alert Summary:');
-    print('   - Emergency contacts found: ${_emergencyContacts.length}');
-    print('   - Location: ${currentPosition?.latitude}, ${currentPosition?.longitude}');
-    print('   - SOS Alert ID: $_sosAlertId');
-    
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('SOS alert active! Notifying ${_emergencyContacts.length} contacts.')),
-      );
-    }
-  } catch (e) {
-    print('Error in SOS operations: $e');
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('SOS alert active, but some operations failed: $e')),
-      );
-    }
-  }
-}
-
-Future<Position?> _getCurrentPositionSafely() async {
-  try {
-    return await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    ).timeout(const Duration(seconds: 10)); // Add timeout
-  } catch (e) {
-    print('Failed to get current position: $e');
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not get current location.')),
-      );
-    }
-    return null;
-  }
-}
-
-Future<void> _createSOSRecord() async {
-  final sosRef = FirebaseFirestore.instance
-      .collection('users')
-      .doc(widget.userId)
-      .collection('sosHistory')
-      .doc();
-  
-  _sosAlertId = sosRef.id;
-  
-  await sosRef.set({
-    'alertStart': FieldValue.serverTimestamp(),
-    'alertEnd': null,
-    'location': null, // Will be updated separately
-  });
-}
-
-Future<void> _updateSOSLocationIfExists(Position position) async {
-  if (_sosAlertId == null) return;
-  
-  try {
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.userId)
-        .collection('sosHistory')
-        .doc(_sosAlertId)
-        .update({
-      'location': GeoPoint(position.latitude, position.longitude),
-    });
-  } catch (e) {
-    print('Failed to update SOS location: $e');
-  }
-}
-
-// Notify contacts without blocking the main thread
-void _notifyContactsAsync(Position? position) {
-  for (var contact in _emergencyContacts) {
-    // Use Future.microtask to run notifications asynchronously
-    Future.microtask(() => _notifyContact(contact, position));
-  }
-}
-
-Future<void> _notifyContact(
-  Map<String, dynamic> contact,
-  Position? position,
-) async {
-  try {
-    print('📤 Starting notification for contact: ${contact['id']}');
-    
-    // Try to get user data from cache first
-    DocumentSnapshot userDoc;
-    try {
-      userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.userId)
-          .get(const GetOptions(source: Source.cache));
-    } catch (e) {
-      // If cache fails, get from server
-      userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.userId)
-          .get();
-    }
-    
-    if (!userDoc.exists) {
-      print('❌ User document not found');
+  Future<void> _toggleSos() async {
+    if (_sos.isActive) {
+      if (await _confirmCancel()) await _sos.cancel();
       return;
     }
-    
-    final userData = userDoc.data() as Map<String, dynamic>;
-    final userName = userData['name'] ?? 'A user';
-
-    print('👤 Sender info: $userName (${widget.userId})');
-    print('🎯 Target contact: ${contact['name']} (${contact['id']})');
-
-    // Use the notification service
-    final success = await NotificationService.sendP2PNotification(
-      fromUserId: widget.userId,
-      toUserId: contact['id'],
-      type: 'sos',
-      message: '$userName has triggered an SOS alert!',
-      additionalData: {
-        'fromUserName': userName,
-        'fromPhoneNumber': userData['phoneNumber'] ?? '',
-        'sosAlertId': _sosAlertId ?? '',
-        'latitude': position?.latitude.toString() ?? '',
-        'longitude': position?.longitude.toString() ?? '',
-        'timestamp': DateTime.now().millisecondsSinceEpoch.toString(),
-      },
-    );
-
-    if (success) {
-      print('✅ P2P notification sent to ${contact['name']}');
-    } else {
-      print('❌ Failed to send P2P notification to ${contact['name']}');
-    }
-    
-  } catch (e) {
-    print('❌ Error notifying contact ${contact['name']}: $e');
+    // Start first: nothing may delay the alert.
+    final sending = _sos.trigger(widget.userId);
+    Vibration.vibrate(duration: 1000)
+        .catchError((Object e) => debugPrint('Vibration unavailable: $e'));
+    await sending;
   }
-}
-  Future<void> _updateUserLocation(Position position) async {
-  try {
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.userId)
-        .update({
-      'lastLocation': GeoPoint(position.latitude, position.longitude),
-      'lastLocationTimestamp': FieldValue.serverTimestamp(),
-    });
-  } catch (e) {
-    print('Failed to update user location: $e');
-  }
-}
 
-void _startPeriodicLocationUpdates() {
-  const Duration interval = Duration(minutes: 10); // Increased frequency for performance
-  _periodicTimer = Timer.periodic(interval, (timer) async {
-    if (!_alertActive) {
-      timer.cancel();
-      return;
-    }
+  Future<bool> _confirmCancel() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Cancel SOS?'),
+          content: const Text('Your contacts will be told that you are safe.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep SOS active'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Cancel SOS'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _callEmergency() async {
     try {
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.low, // Lower accuracy for better performance
-      ).timeout(const Duration(seconds: 5)); // Shorter timeout
-      
-      await _updateSOSLocation(position);
-      
-      // Reduce notification frequency for location updates - every 20 minutes
-      if (timer.tick % 2 == 0) {
-        await _notifyContactsLocationUpdate(position);
-      }
+      await launchUrl(Uri(scheme: 'tel', path: AppConstants.emergencyNumber));
     } catch (e) {
-      print('Failed to update location: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not open the dialler. '
+              'Call ${AppConstants.emergencyNumber} yourself.')));
     }
-  });
-}
-
-Future<void> _updateSOSLocation(Position position) async {
-  if (_sosAlertId == null) return;
-  try {
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.userId)
-        .collection('sosHistory')
-        .doc(_sosAlertId)
-        .update({
-      'location': GeoPoint(position.latitude, position.longitude),
-      'lastUpdated': FieldValue.serverTimestamp(),
-    });
-  } catch (e) {
-    print('Failed to update SOS location: $e');
   }
-}
 
-Future<void> _notifyContactsLocationUpdate(Position position) async {
-  // Use batch operations for better performance
-  final batch = FirebaseFirestore.instance.batch();
-  
-  for (var contact in _emergencyContacts) {
-    final notificationRef = FirebaseFirestore.instance
-        .collection('users')
-        .doc(contact['id'])
-        .collection('notifications')
-        .doc();
-    
-    batch.set(notificationRef, {
-      'type': 'sos_update',
-      'fromUserId': widget.userId,
-      'timestamp': FieldValue.serverTimestamp(),
-      'message': 'Location updated.',
-      'location': GeoPoint(position.latitude, position.longitude),
-      'read': false,
-    });
-  }
-  
-  try {
-    await batch.commit();
-  } catch (e) {
-    print('Failed to send location updates: $e');
-  }
-}
-
-
-
-Future<void> _cancelSOS() async {
-  if (mounted) {
-    setState(() {
-      _alertActive = false;
-      _isExpanded = false;
-    });
-    _controller.reverse();
-  }
-  
-  if (await Vibration.hasVibrator()) {
-    Vibration.cancel();
-  }
-  _periodicTimer?.cancel();
-  _periodicTimer = null;
-
-  // Perform cancellation operations asynchronously
-  _performCancellationOperations();
-  
-  if (mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('SOS alert canceled.')),
-    );
-  }
-}
-
-Future<void> _performCancellationOperations() async {
-  try {
-    final futures = <Future>[];
-    
-    // Update SOS record
-    if (_sosAlertId != null) {
-      futures.add(
-        FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.userId)
-            .collection('sosHistory')
-            .doc(_sosAlertId)
-            .update({'alertEnd': FieldValue.serverTimestamp()})
-      );
-    }
-
-    // Notify contacts with batch operation
-    if (_emergencyContacts.isNotEmpty) {
-      futures.add(_notifyContactsCancellation());
-    }
-
-    await Future.wait(futures, eagerError: false);
-  } catch (e) {
-    print('Error in cancellation operations: $e');
-  }
-}
-
-Future<void> _notifyContactsCancellation() async {
-  final batch = FirebaseFirestore.instance.batch();
-  
-  for (var contact in _emergencyContacts) {
-    final notificationRef = FirebaseFirestore.instance
-        .collection('users')
-        .doc(contact['id'])
-        .collection('notifications')
-        .doc();
-    
-    batch.set(notificationRef, {
-      'type': 'sos_cancel',
-      'fromUserId': widget.userId,
-      'timestamp': FieldValue.serverTimestamp(),
-      'message': 'SOS alert canceled.',
-      'read': false,
-    });
-  }
-  
-  await batch.commit();
-}
-
-@override
-Widget build(BuildContext context) {
-  return Scaffold(
-    appBar: AppBar(
-      title: const Text("Panic Alert"),
-    ),
-body: SingleChildScrollView(
-  child: Padding(
-    padding: const EdgeInsets.all(20.0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        const SizedBox(height: 12),
-        // Info message styled like Saved Places
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 0),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(8),
+  static (IconData, Color, String) _describe(DeliveryStatus status) =>
+      switch (status) {
+        DeliveryStatus.sending => (Icons.schedule, Colors.orange, 'Sending...'),
+        DeliveryStatus.sent => (Icons.check_circle, Colors.green, 'Alert sent'),
+        DeliveryStatus.queued => (
+            Icons.cloud_off,
+            Colors.orange,
+            'No connection. Will send when back online'
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, color: Colors.blue[200]),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'When you activate the panic alert, your friends will be notified immediately.',
-                  style: TextStyle(
-                    color: Colors.blue[100],
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ],
+        DeliveryStatus.failed => (Icons.error, Colors.red, 'Not delivered'),
+      };
+
+  Widget _buildContacts() {
+    if (_sos.isLoadingContacts) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final contacts = _sos.contacts;
+    if (contacts.isEmpty) {
+      return Card(
+        color: Colors.red.shade900,
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'Nobody was alerted: no emergency contacts could be found. '
+            'Call ${AppConstants.emergencyNumber} if you need help.',
+            style: TextStyle(fontSize: 16, color: Colors.white),
           ),
         ),
-        const SizedBox(height: 32),
-            // Animated Panic Button
-            Center(
+      );
+    }
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final contact in contacts)
+            () {
+              final (icon, color, label) = _describe(contact.status);
+              return ListTile(
+                leading: Icon(icon, color: color),
+                title: Text(contact.name),
+                subtitle: Text(label),
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: _sos, builder: (context, _) => _buildScreen());
+
+  Widget _buildScreen() {
+    final active = _sos.isActive;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Panic Alert')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 100),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: Colors.blue[200]),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'The panic alert sends your location to friends who '
+                      'receive your alerts. It does not contact the police.',
+                      style: TextStyle(color: Colors.blue[100], fontSize: 15),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 32),
+            Semantics(
+              button: true,
+              label: active ? 'Cancel SOS' : 'Send SOS',
               child: GestureDetector(
-                onTap: _triggerSOS,
+                onTap: _toggleSos,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 500),
                   curve: Curves.easeInOut,
-                  width: _isExpanded ? 250 : 200,
-                  height: _isExpanded ? 250 : 200,
+                  width: active ? 250 : 200,
+                  height: active ? 250 : 200,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _alertActive
+                    color: active
                         ? Colors.redAccent
                         : const Color.fromARGB(255, 255, 89, 43),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         spreadRadius: 4,
                         blurRadius: 10,
                         offset: const Offset(0, 3),
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: Text(
-                      _alertActive ? 'SOS ACTIVE!' : 'HELP !!',
-                      style: TextStyle(
-                        fontSize: _isExpanded ? 30 : 24,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
+                  child: Text(
+                    active ? 'SOS ACTIVE\nTap to cancel' : 'HELP !!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
                     ),
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 24),
-            // Status indicator
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  _alertActive ? Icons.warning : Icons.check_circle,
-                  color: _alertActive ? Colors.red : Colors.green,
-                ),
+                Icon(active ? Icons.warning : Icons.check_circle,
+                    color: active ? Colors.red : Colors.green),
                 const SizedBox(width: 10),
                 Text(
-                  _alertActive ? 'Emergency Alert Active' : 'Ready',
+                  active ? 'Emergency Alert Active' : 'Ready',
                   style: TextStyle(
-                    fontSize: 18,
-                    color: _alertActive ? Colors.red : Colors.green,
-                  ),
+                      fontSize: 18, color: active ? Colors.red : Colors.green),
                 ),
               ],
             ),
-            const SizedBox(height: 28),
-            // Emergency contacts section
-            AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              child: _isExpanded
-                  ? _isLoadingContacts
-                      ? const Center(child: CircularProgressIndicator())
-                      : Card(
-                          elevation: 2,
-                          margin: EdgeInsets.zero,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  "Emergency Contacts Notified:",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                ..._emergencyContacts.map((contact) => ListTile(
-                                      leading: const Icon(Icons.person),
-                                      title: Text(contact['name']),
-                                      subtitle: Text(contact['phoneNumber']),
-                                    )),
-                                if (_emergencyContacts.isEmpty)
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 8.0),
-                                    child: Text(
-                                      "No emergency contacts found.",
-                                      style: TextStyle(color: Colors.grey),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        )
-                  : Container(),
+            if (active) ...[const SizedBox(height: 24), _buildContacts()],
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: _callEmergency,
+              icon: const Icon(Icons.call),
+              label: const Text('Call ${AppConstants.emergencyNumber}'),
             ),
           ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

@@ -1,8 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../services/session_service.dart';
 import 'auth_screen.dart';
 
 class TerminateAccountScreen extends StatefulWidget {
@@ -10,7 +8,7 @@ class TerminateAccountScreen extends StatefulWidget {
   const TerminateAccountScreen({super.key, required this.userId});
 
   @override
-  _TerminateAccountScreenState createState() => _TerminateAccountScreenState();
+  State<TerminateAccountScreen> createState() => _TerminateAccountScreenState();
 }
 
 class _TerminateAccountScreenState extends State<TerminateAccountScreen>
@@ -62,26 +60,20 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
       // Mark user account as deactivated instead of deleting
       await _deactivateUserDataWithProgress();
 
-      // Sign out from Firebase Auth (but don't delete the account)
-      await FirebaseAuth.instance.signOut();
-
-      // Sign out from Google
-      await GoogleSignIn().signOut();
-
-      // Clear shared preferences (local data only)
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
+      await signOutEverywhere();
 
       if (!mounted) return;
       
       // Show success dialog
       await _showSuccessDialog();
-      
+      if (!mounted) return;
+
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AuthScreen()),
         (route) => false,
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'Failed to deactivate account: ${e.toString()}';
         _isDeactivating = false;
@@ -149,7 +141,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
         icon: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.orange.withOpacity(0.1),
+            color: Colors.orange.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: const Icon(
@@ -208,7 +200,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
         icon: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.orange.withOpacity(0.1),
+            color: Colors.orange.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: const Icon(
@@ -237,9 +229,9 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
+                color: Colors.green.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.green.withOpacity(0.3)),
+                border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
               ),
               child: const Text(
                 '✅ Your data will be safely stored\n✅ You can return anytime\n✅ Nothing will be lost',
@@ -300,7 +292,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.orange.withOpacity(0.1),
+            color: Colors.orange.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: Colors.orange, size: 24),
@@ -374,7 +366,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.orange.withOpacity(0.1),
+                              color: Colors.orange.withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
@@ -447,7 +439,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
                               width: double.infinity,
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.05),
+                                color: Colors.green.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -455,7 +447,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: Colors.green.withOpacity(0.1),
+                                      color: Colors.green.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Icon(Icons.security_outlined, color: Colors.green, size: 24),
@@ -503,7 +495,7 @@ class _TerminateAccountScreenState extends State<TerminateAccountScreen>
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.red.withOpacity(0.05),
+                                  color: Colors.red.withValues(alpha: 0.05),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Row(

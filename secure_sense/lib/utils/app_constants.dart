@@ -152,10 +152,7 @@ class AppConstants {
   static const int maxMessageLength = 500;
   
   // Emergency Numbers (customize for your region)
-  static const String emergencyNumber = '911';
-  static const String policeNumber = '911';
-  static const String fireNumber = '911';
-  static const String ambulanceNumber = '911';
+  static const String emergencyNumber = '999'; // Malaysia
   
   // Feature Flags
   static const bool enableCrashReporting = true;
@@ -181,7 +178,7 @@ class AppConstants {
   // Box Shadows
   static List<BoxShadow> get defaultShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.1),
+      color: Colors.black.withValues(alpha: 0.1),
       blurRadius: 8,
       offset: const Offset(0, 2),
     ),
@@ -189,7 +186,7 @@ class AppConstants {
   
   static List<BoxShadow> get mediumShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.15),
+      color: Colors.black.withValues(alpha: 0.15),
       blurRadius: 12,
       offset: const Offset(0, 4),
     ),
@@ -197,7 +194,7 @@ class AppConstants {
   
   static List<BoxShadow> get strongShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.25),
+      color: Colors.black.withValues(alpha: 0.25),
       blurRadius: 20,
       offset: const Offset(0, 8),
     ),
@@ -210,7 +207,6 @@ class AppConstants {
       primary: primaryColor,
       secondary: accentColor,
       surface: darkColor,
-      background: backgroundColor,
       error: dangerColor,
     ),
     scaffoldBackgroundColor: darkColor,
@@ -228,7 +224,7 @@ class AppConstants {
       showUnselectedLabels: true,
       type: BottomNavigationBarType.fixed,
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: cardColor,
       elevation: 4,
       shape: RoundedRectangleBorder(

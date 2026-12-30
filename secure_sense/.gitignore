@@ -30,6 +30,7 @@ temp/
 # env files
 .env
 .env.*
+!.env.example
 .env.local
 .env.production
 .env.development
@@ -53,6 +54,7 @@ GoogleService-Info.plist
 
 # Database dumps / local DBs
 *.sql
+!web/securesense/database/schema.sql
 *.sqlite
 *.db
 
@@ -76,8 +78,10 @@ build/
 # pubspec.lock
 
 # Android / iOS (flutter)
-**/android/.gradle/
+**/android/**/.gradle/
+**/android/app/.cxx/
 **/android/app/build/
+**/android/build/
 **/android/**/local.properties
 **/ios/Pods/
 **/ios/Runner.xcworkspace/
@@ -131,9 +135,9 @@ public/build/
 # If you intentionally keep local config templates but not secrets:
 # Ignore local config files that should not be committed (move credentials to a local-only file)
 # Example: do NOT commit real DB credentials — use config.local.php or .env and ignore them
-secure_sense/web/**/config.local.php
-secure_sense/web/**/.env
-secure_sense/web/**/db.local.php
+web/**/config.local.php
+web/**/.env
+web/**/db.local.php
 # Note: do NOT ignore normal .php source files with this pattern.
 
 # ========== Logs / Coverage / Reports ==========

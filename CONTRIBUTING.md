@@ -42,8 +42,8 @@ Prerequisites
 - Android SDK/NDK (for Android builds)
 - Xcode (for iOS builds, macOS only)
 - CMake (>= 3.13) and a C/C++ toolchain (gcc/clang or MSVC) for desktop/native builds
-- PHP (>= 7.4 recommended) for the admin backend
-- Python (3.9+) for the AI Fall Detection server
+- PHP (>= 8.0) for the admin backend
+- Python (3.10+) for the depth-camera model in ai/
 - MySQL/MariaDB (or compatible DB) for the PHP backend
 - Optional: Composer, Node.js/npm for any frontend build steps
 
@@ -51,7 +51,8 @@ Local setup — Flutter client
 1. Install Flutter: https://flutter.dev/docs/get-started/install
 2. Change to the Flutter project directory:
    - cd secure_sense
-3. Get packages:
+3. Create the config and get packages:
+   - cp .env.example .env
    - flutter pub get
 4. Run analyzer and format:
    - dart format .
@@ -68,22 +69,22 @@ Local setup — PHP backend (secure_sense/web/securesense)
    - php -S localhost:8000
    The site will redirect from index.php to `home.html`.
 3. Database:
-   - The repo includes `db.php` that will attempt to create default tables and a default admin (username `admin`).
-   - Edit database credentials in `db.php` or provide a configuration wrapper to load from environment variables.
+   - Copy `config.example.php` to `config.local.php` (git-ignored) and set the credentials.
+   - Run `php database/setup.php` to create or upgrade the tables and set the admin password.
 4. API endpoints:
-   - import-users.php — expects POST with JSON { users: [...] } (used to sync Firebase users).
+   - admin/import-users.php — POST { users: [...] } with an X-Import-Token header; disabled until IMPORT_TOKEN is set.
    - See admin pages (user-management.php, dashboard.php, feedback.php, etc.) for available admin features.
 5. Composer:
    - If composer.json is added later, run `composer install` to install PHP dependencies.
 
-Local setup — AI Fall Detection Server (secure_sense/ai)
+Local setup — depth-camera posture model (secure_sense/ai, not used by the app)
 1. Navigate to the AI directory:
    - cd secure_sense/ai
 2. Create and activate a virtual environment:
    - python -m venv venv
    - source venv/bin/activate # Windows: venv\Scripts\activate
 3. Install dependencies:
-   - pip install flask numpy scikit-learn joblib scipy pandas matplotlib seaborn
+   - pip install -r requirements.txt
 4. Run the inference server:
    - python ai_server.py
    The server will start on http://localhost:5000.

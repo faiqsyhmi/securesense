@@ -5,7 +5,8 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:secure_sense/screens/friend_add_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/location_tracking_service.dart';
 
 // Color scheme
 const Color _primaryColor = Color(0xFF6C63FF);
@@ -13,146 +14,6 @@ const Color _secondaryColor = Color(0xFF4D44DB);
 const Color _accentColor = Color(0xFF00D1FF);
 const Color _darkColor = Color(0xFF1A1A2E);
 const Color _dangerColor = Color(0xFFFF4757);
-
-// Create a singleton service to manage tracking state
-class LocationTrackingService {
-  static final LocationTrackingService _instance = LocationTrackingService._internal();
-  factory LocationTrackingService() => _instance;
-  LocationTrackingService._internal();
-
-  StreamSubscription<Position>? _positionStream;
-  bool _isTracking = false;
-  String? _currentUserId;
-  final List<LatLng> _polylineCoordinates = [];
-  LatLng? _currentPosition;
-  
-  // Listeners for UI updates
-  final List<Function(bool)> _trackingStatusListeners = [];
-  final List<Function(LatLng, List<LatLng>)> _locationUpdateListeners = [];
-
-  bool get isTracking => _isTracking;
-  LatLng? get currentPosition => _currentPosition;
-  List<LatLng> get polylineCoordinates => List.unmodifiable(_polylineCoordinates);
-
-  void addTrackingStatusListener(Function(bool) listener) {
-    _trackingStatusListeners.add(listener);
-  }
-
-  void removeTrackingStatusListener(Function(bool) listener) {
-    _trackingStatusListeners.remove(listener);
-  }
-
-  void addLocationUpdateListener(Function(LatLng, List<LatLng>) listener) {
-    _locationUpdateListeners.add(listener);
-  }
-
-  void removeLocationUpdateListener(Function(LatLng, List<LatLng>) listener) {
-    _locationUpdateListeners.remove(listener);
-  }
-
-  Future<void> initialize(String userId) async {
-    _currentUserId = userId;
-    
-    // Restore tracking state from SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    final wasTracking = prefs.getBool('isTracking_$userId') ?? false;
-    
-    if (wasTracking) {
-      await startTracking();
-    }
-  }
-
-  Future<void> startTracking() async {
-    if (_isTracking || _currentUserId == null) return;
-
-    _isTracking = true;
-    
-    // Save tracking state
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isTracking_$_currentUserId', true);
-
-    const locationSettings = LocationSettings(
-      accuracy: LocationAccuracy.bestForNavigation,
-      distanceFilter: 10,
-    );
-
-    _positionStream = Geolocator.getPositionStream(
-      locationSettings: locationSettings,
-    ).listen((Position position) async {
-      final newPos = LatLng(position.latitude, position.longitude);
-      _currentPosition = newPos;
-      _polylineCoordinates.add(newPos);
-
-      // Notify all listeners
-      for (final listener in _locationUpdateListeners) {
-        listener(newPos, _polylineCoordinates);
-      }
-
-      // Update Firestore
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(_currentUserId!)
-            .update({
-          'lastLocation': GeoPoint(newPos.latitude, newPos.longitude),
-          'lastLocationTimestamp': FieldValue.serverTimestamp(),
-          'locationAccuracy': position.accuracy,
-          'isSharing': true,
-        });
-      } catch (e) {
-        debugPrint('Failed to update location: $e');
-      }
-    });
-
-    // Update Firestore sharing status
-    try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(_currentUserId!)
-          .update({'isSharing': true});
-    } catch (e) {
-      debugPrint('Failed to update sharing status: $e');
-    }
-
-    // Notify listeners
-    for (final listener in _trackingStatusListeners) {
-      listener(true);
-    }
-  }
-
-  Future<void> stopTracking() async {
-    if (!_isTracking || _currentUserId == null) return;
-
-    _isTracking = false;
-    _positionStream?.cancel();
-    _positionStream = null;
-
-    // Save tracking state
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isTracking_$_currentUserId', false);
-
-    // Update Firestore sharing status
-    try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(_currentUserId!)
-          .update({'isSharing': false});
-    } catch (e) {
-      debugPrint('Failed to update sharing status: $e');
-    }
-
-    // Notify listeners
-    for (final listener in _trackingStatusListeners) {
-      listener(false);
-    }
-  }
-
-  void dispose() {
-    _positionStream?.cancel();
-    _trackingStatusListeners.clear();
-    _locationUpdateListeners.clear();
-  }
-}
 
 class LiveTrackingScreen extends StatefulWidget {
   final bool selectLocationMode;
@@ -188,32 +49,29 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
   Timer? _geofenceCheckTimer;
   DateTime _lastGeofenceCheck = DateTime.now();
 
-  final LocationTrackingService _trackingService = LocationTrackingService();
+  final _trackingService = LocationTrackingService.instance;
 
   @override
   void initState() {
     super.initState();
     
-    // Initialize tracking service and restore state
+    _trackingService.addListener(_onTrackingChanged);
     _trackingService.initialize(widget.userId);
     _isTracking = _trackingService.isTracking;
     _currentPosition = _trackingService.currentPosition;
-    _polylineCoordinates = _trackingService.polylineCoordinates;
-    
-    // Add listeners for tracking updates
-    _trackingService.addTrackingStatusListener(_onTrackingStatusChanged);
-    _trackingService.addLocationUpdateListener(_onLocationUpdate);
+    _polylineCoordinates = _trackingService.path;
     
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeLocationAsync();
     });
   }
 
-  void _onTrackingStatusChanged(bool isTracking) {
-    if (mounted) {
-      setState(() {
-        _isTracking = isTracking;
-      });
+  void _onTrackingChanged() {
+    if (!mounted) return;
+    setState(() => _isTracking = _trackingService.isTracking);
+    final position = _trackingService.currentPosition;
+    if (_isTracking && position != null && position != _currentPosition) {
+      _onLocationUpdate(position, _trackingService.path);
     }
   }
 
@@ -283,8 +141,10 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
       } else {
         try {
           final position = await Geolocator.getCurrentPosition(
-            desiredAccuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 50),
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 20),
+            ),
           );
           newPos = LatLng(position.latitude, position.longitude);
         } on TimeoutException {
@@ -347,7 +207,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
       await Future.delayed(Duration(milliseconds: 100));
       _mapController?.animateCamera(CameraUpdate.newLatLngZoom(newPos, 15));
     } else if (status.isPermanentlyDenied) {
-      await openAppSettings();
+      _showSnackBar('Location permission is off. Enable it in Settings.', isError: true);
     } else {
       if (!mounted) return;
       _showSnackBar('Location permission is required', isError: true);
@@ -425,9 +285,9 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
       
       for (var doc in snapshot.docs) {
         final data = doc.data();
-        final latitude = data['latitude'] as double?;
-        final longitude = data['longitude'] as double?;
-        final geofenceRadius = data['geofenceRadius'] as double? ?? 300.0;
+        final latitude = (data['latitude'] as num?)?.toDouble();
+        final longitude = (data['longitude'] as num?)?.toDouble();
+        final geofenceRadius = (data['geofenceRadius'] as num?)?.toDouble() ?? 300.0;
 
         if (latitude == null || longitude == null) {
           debugPrint('Invalid location data for document: ${doc.id}');
@@ -439,7 +299,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
             circleId: CircleId(doc.id),
             center: LatLng(latitude, longitude),
             radius: geofenceRadius,
-            fillColor: Colors.blue.withOpacity(0.2),
+            fillColor: Colors.blue.withValues(alpha: 0.2),
             strokeColor: Colors.blue,
             strokeWidth: 2,
           ),
@@ -461,9 +321,9 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   void _toggleTracking() {
     if (_isTracking) {
-      _trackingService.stopTracking();
+      _trackingService.stop();
     } else {
-      _trackingService.startTracking();
+      _trackingService.start();
     }
   }
 
@@ -607,8 +467,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   void dispose() {
-    _trackingService.removeTrackingStatusListener(_onTrackingStatusChanged);
-    _trackingService.removeLocationUpdateListener(_onLocationUpdate);
+    _trackingService.removeListener(_onTrackingChanged);
     _geofenceCheckTimer?.cancel();
     _mapController?.dispose();
     super.dispose();
@@ -637,7 +496,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: _primaryColor.withOpacity(0.2),
+                  color: _primaryColor.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.people_alt_outlined),
@@ -686,16 +545,16 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
               child: IgnorePointer(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: _darkColor.withOpacity(0.92),
+                    color: _darkColor.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
+                        color: Colors.black.withValues(alpha: 0.08),
                         blurRadius: 12,
                       ),
                     ],
                     border: Border.all(
-                      color: Colors.blue.withOpacity(0.12),
+                      color: Colors.blue.withValues(alpha: 0.12),
                       width: 1.2,
                     ),
                   ),
@@ -728,23 +587,23 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
               child: GestureDetector(
                 onTap: () => setState(() => _isFriendListExpanded = false),
                 child: Container(
-                  color: Colors.black.withOpacity(0.35),
+                  color: Colors.black.withValues(alpha: 0.35),
                   child: Center(
                     child: Container(
                       width: MediaQuery.of(context).size.width * 0.92,
                       height: MediaQuery.of(context).size.height * 0.62,
                       decoration: BoxDecoration(
-                        color: _darkColor.withOpacity(0.97),
+                        color: _darkColor.withValues(alpha: 0.97),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.25),
+                            color: Colors.black.withValues(alpha: 0.25),
                             blurRadius: 24,
                             spreadRadius: 6,
                           ),
                         ],
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.08),
+                          color: Colors.white.withValues(alpha: 0.08),
                           width: 1,
                         ),
                       ),
@@ -787,7 +646,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                           'No friends added yet.\nAdd friends to share your location.',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
-                                            color: Colors.white.withOpacity(0.7),
+                                            color: Colors.white.withValues(alpha: 0.7),
                                             fontSize: 16,
                                           ),
                                         ),
@@ -804,17 +663,17 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                               vertical: 7,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withOpacity(0.07),
+                                              color: Colors.white.withValues(alpha: 0.07),
                                               borderRadius: BorderRadius.circular(14),
                                               border: Border.all(
-                                                color: Colors.white.withOpacity(0.09),
+                                                color: Colors.white.withValues(alpha: 0.09),
                                               ),
                                             ),
                                             child: ListTile(
                                               leading: Container(
                                                 padding: const EdgeInsets.all(8),
                                                 decoration: BoxDecoration(
-                                                  color: _primaryColor.withOpacity(0.18),
+                                                  color: _primaryColor.withValues(alpha: 0.18),
                                                   shape: BoxShape.circle,
                                                 ),
                                                 child: const Icon(
@@ -833,7 +692,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                               subtitle: Text(
                                                 friend['email'],
                                                 style: TextStyle(
-                                                  color: Colors.white.withOpacity(0.6),
+                                                  color: Colors.white.withValues(alpha: 0.6),
                                                   fontSize: 14,
                                                 ),
                                               ),
@@ -847,6 +706,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                                         .collection('friends')
                                                         .doc(friend['id'])
                                                         .update({'canSeeMyLocation': value});
+                                                    if (!mounted) return;
                                                     setState(() {
                                                       _friends[index]['canSeeMyLocation'] = value;
                                                     });
@@ -926,7 +786,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       boxShadow: [
                         BoxShadow(
                           color: (_isTracking ? _dangerColor : _primaryColor)
-                              .withOpacity(0.32),
+                              .withValues(alpha: 0.32),
                           blurRadius: 18,
                           spreadRadius: 2,
                           offset: const Offset(0, 6),
@@ -945,7 +805,7 @@ class LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             color: Colors.white,
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.white.withOpacity(0.8),
+                                color: Colors.white.withValues(alpha: 0.8),
                                 blurRadius: _isTracking ? 10 : 5,
                               ),
                             ],

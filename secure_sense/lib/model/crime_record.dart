@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:flutter/foundation.dart';
 
 @immutable
@@ -19,24 +18,17 @@ class CrimeRecord {
     required this.count,
   });
 
+  /// Throws [FormatException] without a valid date and count, rather than
+  /// inventing values that would distort the statistics.
   factory CrimeRecord.fromJson(Map<String, dynamic> json) {
-    try {
-      return CrimeRecord(
-        state: json['state']?.toString() ?? 'Unknown',
-        district: json['district']?.toString() ?? 'Unknown',
-        category: json['category']?.toString() ?? 'Unknown',
-        type: json['type']?.toString() ?? 'Unknown',
-        date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
-        count: (json['count'] as num?)?.toInt() ?? 0,
-      );
-    } catch (e) {
-      throw FormatException('Invalid crime record data: $e\nRaw data: $json');
-    }
-  }
-
-  @override
-  String toString() {
-    return 'CrimeRecord{state: $state, district: $district, type: $type, '
-        'date: ${DateFormat('yyyy-MM-dd').format(date)}, count: $count}';
+    String text(String key) => json[key]?.toString() ?? 'Unknown';
+    return CrimeRecord(
+      state: text('state'),
+      district: text('district'),
+      category: text('category'),
+      type: text('type'),
+      date: DateTime.parse(text('date')),
+      count: num.parse(text('count')).toInt(),
+    );
   }
 }

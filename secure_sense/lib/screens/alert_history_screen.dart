@@ -11,6 +11,14 @@ class AlertHistoryScreen extends StatefulWidget {
 }
 
 class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
+  late final Stream<QuerySnapshot> _alerts = FirebaseFirestore.instance
+      .collection('users')
+      .doc(widget.userId)
+      .collection('sosHistory')
+      .orderBy('alertStart', descending: true)
+      .limit(20)
+      .snapshots();
+
   String _formatDuration(Duration duration) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
     final hours = twoDigits(duration.inHours);
@@ -38,7 +46,7 @@ return Scaffold(
         margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.blue.shade50.withOpacity(0.15),
+          color: Colors.blue.shade50.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -59,47 +67,18 @@ return Scaffold(
         ),
       ),
       Expanded(
-        child: FutureBuilder<QuerySnapshot>(
-          future: FirebaseFirestore.instance
-              .collection('users')
-              .doc(widget.userId)
-              .collection('sosHistory')
-              .orderBy('alertStart', descending: true)
-              .limit(20)
-              .get(const GetOptions(source: Source.cache)),
+        child: StreamBuilder<QuerySnapshot>(
+          stream: _alerts,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            }
+            if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (snapshot.hasError) {
-              // If cache fails, try server
-              return FutureBuilder<QuerySnapshot>(
-                future: FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(widget.userId)
-                    .collection('sosHistory')
-                    .orderBy('alertStart', descending: true)
-                    .limit(20)
-                    .get()
-                    .timeout(const Duration(seconds: 8)),
-                builder: (context, serverSnapshot) {
-                  if (serverSnapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (serverSnapshot.hasError) {
-                    return Center(child: Text('Error: ${serverSnapshot.error}'));
-                  }
-                  if (!serverSnapshot.hasData || serverSnapshot.data!.docs.isEmpty) {
-                    return const Center(child: Text('No alert history available.'));
-                  }
-                  return _buildAlertsList(serverSnapshot.data!.docs);
-                },
-              );
-            }
-            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            if (snapshot.data!.docs.isEmpty) {
               return const Center(child: Text('No alert history available.'));
             }
-
             return _buildAlertsList(snapshot.data!.docs);
           },
         ),
@@ -110,37 +89,13 @@ return Scaffold(
   }
 
   Widget _buildAlertsList(List<QueryDocumentSnapshot> alerts) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        try {
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(widget.userId)
-              .collection('sosHistory')
-              .orderBy('alertStart', descending: true)
-              .limit(20)
-              .get(const GetOptions(source: Source.server))
-              .timeout(const Duration(seconds: 8));
-          
-          if (mounted) {
-            setState(() {});
-          }
-        } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Refresh failed: $e')),
-            );
-          }
-        }
-      },
-      child: ListView.builder(
+    return ListView.builder(
         cacheExtent: 100,
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: alerts.length,
         itemBuilder: (context, index) {
           return _buildAlertItem(alerts[index]);
         },
-      ),
     );
   }
 
@@ -217,7 +172,7 @@ return Scaffold(
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withOpacity(0.2),
+                  color: Colors.orange.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.orange),
                 ),

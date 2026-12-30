@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:secure_sense/screens/feedback_screen.dart';
 import 'package:secure_sense/screens/friend_add_screen.dart';
@@ -22,15 +21,16 @@ import 'package:secure_sense/screens/panic_alert_screen.dart';
 import 'package:secure_sense/screens/friend_tracking_screen.dart';
 import 'package:secure_sense/utils/app_constants.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_styled_toast/flutter_styled_toast.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'screens/auth_screen.dart';
 import 'screens/live_tracking_screen.dart';
 import 'screens/saved_places_screen.dart';
 import 'screens/terminate_account_screen.dart';
+import 'ai/emergency_screen.dart';
 import 'ai/fall_detector.dart';
 import 'services/notification_service.dart';
+import 'services/session_service.dart';
+import 'services/sos_service.dart';
 
 // Improved main function with better error handling
 void main() async {
@@ -70,171 +70,44 @@ class FirebaseInitializationService {
   }
 }
 
-// Create a service class for notification handling
+/// Routes push messages and notification taps.
 class NotificationManager {
-  static final FlutterLocalNotificationsPlugin
-      _flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
   static Future<void> initialize() async {
-    await _setupFirebaseMessaging();
-  }
-
-  @pragma('vm:entry-point')
-  static Future<void> firebaseMessagingBackgroundHandler(
-      RemoteMessage message) async {
-    await FirebaseInitializationService.initialize();
-    debugPrint("Handling a background message: ${message.messageId}");
-  }
-
-  static Future<void> _setupFirebaseMessaging() async {
-    final messaging = FirebaseMessaging.instance;
-
-    // Request notification permissions
-    final settings = await messaging.requestPermission(
-      alert: true,
-      announcement: false,
-      badge: true,
-      carPlay: false,
-      criticalAlert: false,
-      provisional: false,
-      sound: true,
-    );
-
-    debugPrint('User granted permission: ${settings.authorizationStatus}');
-
-    // Setup background message handler
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-
-    await _initializeLocalNotifications();
-    await _createNotificationChannel();
-    _setupMessageListeners();
-  }
-
-  static Future<void> _initializeLocalNotifications() async {
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/launcher_icon');
-    const initSettings = InitializationSettings(android: androidSettings);
-
-    await _flutterLocalNotificationsPlugin.initialize(
-      initSettings,
-      onDidReceiveNotificationResponse: (response) =>
-          _handleNotificationTap(response.payload),
-    );
-  }
-
-  static Future<void> _createNotificationChannel() async {
-    const channel = AndroidNotificationChannel(
-      AppConstants.notificationChannelId,
-      AppConstants.notificationChannelName,
-      description: AppConstants.notificationChannelDescription,
-      importance: Importance.max,
-      playSound: true,
-      sound: RawResourceAndroidNotificationSound('alarm'),
-    );
-
-    await _flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
-  }
-
-  static void _setupMessageListeners() {
-    // Handle foreground messages
+    // Registered first: alerts raised on this phone need no push permission.
+    await NotificationService.initialize(onTap: _handleNotificationTap);
     FirebaseMessaging.onMessage.listen(_showForegroundNotification);
+    FirebaseMessaging.onMessageOpenedApp
+        .listen((message) => _handleNotificationTap(message.data['type']));
 
-    // Handle notification tap when app is in background
-    FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      debugPrint('A new onMessageOpenedApp event was published!');
-      _handleNotificationTap(message.data['type']);
-    });
-
-    // Handle notification that launched the app
-    _handleInitialMessage();
+    await FirebaseMessaging.instance.requestPermission();
   }
 
-  static Future<void> _handleInitialMessage() async {
-    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
-    if (initialMessage != null) {
-      debugPrint('App launched from notification: ${initialMessage.messageId}');
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _handleNotificationTap(initialMessage.data['type']);
-      });
-    }
+  /// Opens the alert that launched the app, once the home page is showing.
+  static Future<void> handleInitialMessage() async {
+    final message = await FirebaseMessaging.instance.getInitialMessage();
+    if (message != null) _handleNotificationTap(message.data['type']);
   }
 
   static Future<void> _showForegroundNotification(RemoteMessage message) async {
     final notification = message.notification;
-    final android = message.notification?.android;
-
-    if (notification != null && android != null) {
-      const androidDetails = AndroidNotificationDetails(
-        AppConstants.notificationChannelId,
-        AppConstants.notificationChannelName,
-        channelDescription: AppConstants.notificationChannelDescription,
-        importance: Importance.max,
-        priority: Priority.high,
-        playSound: true,
-        sound: RawResourceAndroidNotificationSound('alarm'),
-        icon: '@mipmap/launcher_icon',
-      );
-
-      const details = NotificationDetails(android: androidDetails);
-
-      await _flutterLocalNotificationsPlugin.show(
-        notification.hashCode,
-        notification.title,
-        notification.body,
-        details,
-        payload: message.data['type'],
-      );
-    }
+    if (notification == null) return;
+    await NotificationService.show(
+      id: notification.hashCode & 0x7fffffff,
+      title: notification.title ?? 'SecureSense',
+      body: notification.body ?? '',
+      type: message.data['type'],
+    );
   }
 
   static void _handleNotificationTap(String? type) {
-    if (type == 'sos' && navigatorKey.currentState != null) {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        navigatorKey.currentState!.push(
-          MaterialPageRoute(
-            builder: (context) => NotificationsScreen(userId: user.uid),
-          ),
-        );
-      }
-    }
-  }
-
-  static Future<void> saveFCMToken() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-
-    try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .set({'fcmToken': token}, SetOptions(merge: true));
-        debugPrint('FCM Token saved: $token');
-      }
-    } catch (e) {
-      debugPrint('Error saving FCM token: $e');
-    }
-
-    // Listen for token refresh
-    FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .set({'fcmToken': token}, SetOptions(merge: true));
-        debugPrint('FCM Token refreshed: $token');
-      } catch (e) {
-        debugPrint('Error refreshing FCM token: $e');
-      }
-    });
+    if (user == null || type == null || !type.startsWith('sos')) return;
+    navigatorKey.currentState?.push(
+      MaterialPageRoute(builder: (_) => NotificationsScreen(userId: user.uid)),
+    );
   }
 }
 
@@ -251,9 +124,7 @@ class PermissionService {
           debugPrint('Location permission granted.');
           break;
         case PermissionStatus.permanentlyDenied:
-          debugPrint(
-              'Location permission permanently denied. Opening app settings...');
-          await openAppSettings();
+          debugPrint('Location permission permanently denied.');
           break;
         default:
           break;
@@ -262,14 +133,6 @@ class PermissionService {
       debugPrint('Error requesting location permission: $e');
     }
   }
-}
-
-// Helper function for non-awaited futures
-void unawaited(Future<void> future) {
-  future.catchError((error, stackTrace) {
-    debugPrint('Unawaited future error: $error');
-    debugPrint('Stack trace: $stackTrace');
-  });
 }
 
 void _setupErrorHandling() {
@@ -283,37 +146,9 @@ void _setupErrorHandling() {
   };
 
   PlatformDispatcher.instance.onError = (error, stack) {
-    if (kDebugMode) {
-      debugPrint('Platform error: $error');
-    }
+    debugPrint('Uncaught error: $error');
     return true;
   };
-}
-
-Future<void> _checkInitialConnectivity() async {
-  try {
-    final connectivity = await NetworkConnectivity.checkConnectivity();
-    debugPrint('Initial network status: $connectivity');
-  } catch (e) {
-    debugPrint('Error checking connectivity: $e');
-  }
-}
-
-Future<void> _startFallDetectionInBackground() async {
-  try {
-    await compute(_initializeFallDetector, null);
-  } catch (e) {
-    debugPrint('Error starting fall detector: $e');
-  }
-}
-
-Future<void> _initializeFallDetector(void _) async {
-  try {
-    final fallDetector = FallDetector();
-    await fallDetector.startMonitoring();
-  } catch (e) {
-    debugPrint('Error initializing fall detector: $e');
-  }
 }
 
 // Error app widget for initialization failures
@@ -477,14 +312,17 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
     // Wait a bit then start logo animation
     await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
     _logoController.forward();
 
     // Start shake animation after logo appears
     await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
     _startShakeAnimation();
 
     // Wait for logo animation to be halfway, then start text
     await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
     _textController.forward();
   }
 
@@ -497,47 +335,30 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     _shakeController.reset();
   }
 
+  void _showStep(String step) {
+    if (mounted) setState(() => _currentStep = step);
+  }
+
   Future<void> _initializeApp() async {
     try {
-      // Load environment variables
-      setState(() => _currentStep = 'Loading configuration...');
       await dotenv.load();
-      await Future.delayed(const Duration(milliseconds: 500));
 
-      // Initialize Firebase
-      setState(() => _currentStep = 'Connecting to Firebase...');
+      _showStep('Connecting to Firebase...');
       await FirebaseInitializationService.initialize();
-      await Future.delayed(const Duration(milliseconds: 500));
 
-      // Initialize notifications
-      setState(() => _currentStep = 'Setting up notifications...');
-      await NotificationManager.initialize();
-      await Future.delayed(const Duration(milliseconds: 500));
+      // The app must stay usable for an SOS even if one of these fails.
+      _showStep('Setting up notifications...');
+      try {
+        await NotificationManager.initialize();
+      } catch (e) {
+        debugPrint('Notifications unavailable: $e');
+      }
 
-      // Request permissions
-      setState(() => _currentStep = 'Requesting permissions...');
+      _showStep('Requesting permissions...');
       await PermissionService.requestLocationPermission();
-      await Future.delayed(const Duration(milliseconds: 500));
 
-      // Check connectivity
-      setState(() => _currentStep = 'Checking connectivity...');
-      unawaited(_checkInitialConnectivity());
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      // Initialize fall detection
-      setState(() => _currentStep = 'Initializing safety features...');
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_startFallDetectionInBackground());
-      });
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      setState(() => _currentStep = 'Almost ready...');
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      // Ensure minimum splash duration
-      setState(() => _currentStep = 'Welcome to SecureSense!');
-      await Future.delayed(const Duration(milliseconds: 1000));
-
+      _showStep('Welcome to SecureSense!');
+      if (!mounted) return;
       setState(() {
         _initializationComplete = true;
       });
@@ -545,8 +366,6 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
       // Stop shake animation when complete
       _stopShakeAnimation();
 
-      // Navigate to main app after a short delay
-      await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) {
         Navigator.of(context).pushReplacement(
           PageRouteBuilder(
@@ -559,7 +378,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                 child: child,
               );
             },
-            transitionDuration: const Duration(milliseconds: 800),
+            transitionDuration: const Duration(milliseconds: 300),
           ),
         );
       }
@@ -567,9 +386,6 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
       debugPrint('Error during app initialization: $e');
       debugPrint('Stack trace: $stackTrace');
 
-      setState(() => _currentStep = 'Initialization failed');
-      _stopShakeAnimation();
-      await Future.delayed(const Duration(milliseconds: 1000));
 
       if (mounted) {
         Navigator.of(context).pushReplacement(
@@ -608,9 +424,9 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                 colors: [
                   AppConstants.darkColor,
                   AppConstants.primaryColor
-                      .withOpacity(0.1 * _backgroundOpacity.value),
+                      .withValues(alpha: 0.1 * _backgroundOpacity.value),
                   AppConstants.accentColor
-                      .withOpacity(0.05 * _backgroundOpacity.value),
+                      .withValues(alpha: 0.05 * _backgroundOpacity.value),
                 ],
               ),
             ),
@@ -636,8 +452,8 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
                                 colors: [
-                                  AppConstants.primaryColor.withOpacity(0.8),
-                                  AppConstants.accentColor.withOpacity(0.8),
+                                  AppConstants.primaryColor.withValues(alpha: 0.8),
+                                  AppConstants.accentColor.withValues(alpha: 0.8),
                                 ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
@@ -645,7 +461,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                               boxShadow: [
                                 BoxShadow(
                                   color: AppConstants.primaryColor
-                                      .withOpacity(0.3),
+                                      .withValues(alpha: 0.3),
                                   blurRadius: 20,
                                   spreadRadius: 5,
                                 ),
@@ -656,7 +472,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                               child: ClipOval(
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.1),
+                                    color: Colors.white.withValues(alpha: 0.1),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Center(
@@ -720,7 +536,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             'Your Safety, Our Priority',
                             style: TextStyle(
                               fontSize: 16,
-                              color: Colors.white.withOpacity(0.7),
+                              color: Colors.white.withValues(alpha: 0.7),
                               letterSpacing: 1.0,
                             ),
                           ),
@@ -738,7 +554,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             strokeWidth: 3,
                             valueColor: AlwaysStoppedAnimation(
                               AppConstants.accentColor
-                                  .withOpacity(_textOpacity.value),
+                                  .withValues(alpha: _textOpacity.value),
                             ),
                           ),
                         ),
@@ -749,7 +565,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             _currentStep,
                             style: TextStyle(
                               fontSize: 14,
-                              color: Colors.white.withOpacity(0.6),
+                              color: Colors.white.withValues(alpha: 0.6),
                             ),
                           ),
                         ),
@@ -762,7 +578,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             height: 40,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.green.withOpacity(0.2),
+                              color: Colors.green.withValues(alpha: 0.2),
                               border: Border.all(
                                 color: Colors.green,
                                 width: 2,
@@ -782,7 +598,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             _currentStep,
                             style: TextStyle(
                               fontSize: 14,
-                              color: Colors.green.withOpacity(0.8),
+                              color: Colors.green.withValues(alpha: 0.8),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -850,7 +666,6 @@ class DangerDetectorApp extends StatelessWidget {
         primary: AppConstants.primaryColor,
         secondary: AppConstants.accentColor,
         surface: AppConstants.darkColor,
-        background: AppConstants.darkColor,
       ),
       scaffoldBackgroundColor: AppConstants.darkColor,
       appBarTheme: const AppBarTheme(
@@ -964,10 +779,6 @@ class ErrorScreen extends StatelessWidget {
   }
 }
 
-// ...existing code...
-// (Keep all the existing HomePage, NotificationManager, and other classes unchanged)
-
-// Updated HomePage with better state management
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -975,9 +786,12 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  String _connectionStatus = 'Unknown';
+  late final FallDetector _fallDetector =
+      FallDetector(onFall: _handleFallDetected);
+  bool _emergencyScreenOpen = false;
+  bool _isOnline = true;
 
   // Use a single subscription manager
   final List<StreamSubscription> _subscriptions = [];
@@ -1003,40 +817,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _initializeScreen();
+    _setupListeners();
+    _fallDetector.start();
+    unawaited(_checkFriendsAndShowAlert());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(NotificationManager.handleInitialMessage());
+    });
   }
 
-  Future<void> _initializeScreen() async {
-    await _checkConnectivity();
-    _setupListeners();
-    unawaited(_checkFriendsAndShowAlert());
-    unawaited(NotificationManager.saveFCMToken());
+  Future<void> _handleFallDetected() async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    // Nothing to add if the user already raised an alert or is being asked.
+    if (userId == null ||
+        _emergencyScreenOpen ||
+        SosService.instance.isActive) {
+      return;
+    }
+    _emergencyScreenOpen = true;
+    await NotificationManager.navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => EmergencyScreen(
+          onSendSos: () => SosService.instance.trigger(userId),
+        ),
+      ),
+    );
+    _emergencyScreenOpen = false;
+    if (mounted && SosService.instance.isActive) _onItemTapped(2);
   }
 
   void _setupListeners() {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // Connectivity subscription
+    unawaited(NetworkConnectivity.isOnline().then(_handleConnectivityChange));
     _subscriptions.add(
-      NetworkConnectivity.listenToConnectivityChanges().listen(
+      NetworkConnectivity.onStatusChange.listen(
         _handleConnectivityChange,
         onError: (error) => debugPrint('Connectivity error: $error'),
       ),
-    );
-
-    // Friend requests subscription
-    _subscriptions.add(
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('friendRequests')
-          .snapshots()
-          .listen(
-            (_) => setState(() {}),
-            onError: (error) => debugPrint('Friend requests error: $error'),
-          ),
     );
 
     // Notifications subscription
@@ -1059,20 +878,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
     );
 
-    // Initialize notification listener
-    NotificationService.initializeNotificationListener(user.uid);
+    unawaited(NotificationService.start(user.uid));
   }
 
-  void _handleConnectivityChange(String connectionStatus) {
-    if (!mounted) return;
-
-    setState(() {
-      _connectionStatus = connectionStatus;
-    });
-
-    if (_connectionStatus == 'No Internet Connection') {
-      _showConnectivitySnackBar();
-    }
+  void _handleConnectivityChange(bool isOnline) {
+    if (!mounted || isOnline == _isOnline) return;
+    _isOnline = isOnline;
+    if (!isOnline) _showConnectivitySnackBar();
   }
 
   void _showConnectivitySnackBar() {
@@ -1088,19 +900,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ),
     );
-  }
-
-  Future<void> _checkConnectivity() async {
-    try {
-      final connectivity = await NetworkConnectivity.checkConnectivity();
-      if (mounted) {
-        setState(() {
-          _connectionStatus = connectivity;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error checking connectivity: $e');
-    }
   }
 
   void _onItemTapped(int index) {
@@ -1122,25 +921,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-
-    switch (state) {
-      case AppLifecycleState.resumed:
-        unawaited(_checkConnectivity());
-        break;
-      case AppLifecycleState.paused:
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-        // No specific action needed for these states
-        break;
-    }
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _fallDetector.stop();
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
@@ -1217,7 +999,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 20,
             spreadRadius: 5,
           ),
@@ -1256,7 +1038,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             boxShadow: [
               BoxShadow(
-                color: AppConstants.dangerColor.withOpacity(0.4),
+                color: AppConstants.dangerColor.withValues(alpha: 0.4),
                 spreadRadius: 2,
                 blurRadius: 8,
                 offset: const Offset(0, 4),
@@ -1285,7 +1067,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           color: isSelected
-              ? AppConstants.primaryColor.withOpacity(0.2)
+              ? AppConstants.primaryColor.withValues(alpha: 0.2)
               : Colors.transparent,
         ),
         child: Icon(inactiveIcon),
@@ -1294,7 +1076,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: AppConstants.primaryColor.withOpacity(0.2),
+          color: AppConstants.primaryColor.withValues(alpha: 0.2),
         ),
         child: Icon(activeIcon),
       ),
@@ -1318,7 +1100,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 20,
             spreadRadius: 5,
           ),
@@ -1363,7 +1145,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _buildMenuOption(
         icon: Icons.show_chart_outlined,
         label: 'Crime Trends',
-        onTap: () => _navigateToScreen(CrimeTrendScreen()),
+        onTap: () => _navigateToScreen(const CrimeTrendScreen()),
       ),
       _buildMenuOption(
         icon: Icons.feedback_outlined,
@@ -1418,7 +1200,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppConstants.primaryColor.withOpacity(0.1),
+          color: AppConstants.primaryColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: color),
@@ -1463,10 +1245,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _logout() async {
     try {
-      await FirebaseAuth.instance.signOut();
-      await GoogleSignIn().signOut();
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
+      await signOutEverywhere();
 
       if (!mounted) return;
 

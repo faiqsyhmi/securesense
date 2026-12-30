@@ -17,9 +17,11 @@ $is_admin_page = true; // Since this is in admin folder
         </a>
         <?php if(isset($_SESSION['admin_logged_in'])): ?>
             <span class="link-separator">•</span>
-            <a href="logout.php" class="footer-link">
-                <i class="fas fa-sign-out-alt"></i> Logout
-            </a>
+            <form action="logout.php" method="POST" style="display: inline;"><?= csrfField() ?>
+                <button type="submit" class="footer-link" style="background: none; border: 0; cursor: pointer; font: inherit;">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </form>
         <?php endif; ?>
     </div>
     

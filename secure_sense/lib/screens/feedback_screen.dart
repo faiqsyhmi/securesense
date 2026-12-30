@@ -3,7 +3,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+import '../services/api_config.dart';
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
@@ -34,11 +35,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     _loadUserData();
   }
 
-  // Get API base URL from .env file
-  String get baseUrl {
-    final url = dotenv.env['API_BASE_URL'] ?? 'http://localhost/securesense';
-    return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
-  }
   
   // Load user data from Firebase
   Future<void> _loadUserData() async {
@@ -56,6 +52,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           .collection('users')
           .doc(_currentUser!.uid)
           .get();
+      if (!mounted) return;
 
       if (userDoc.exists) {
         setState(() {
@@ -75,7 +72,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         });
       }
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
+      if (!mounted) return;
       setState(() {
         _isLoadingUserData = false;
       });
@@ -150,19 +148,18 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
     try {
       // Construct the full API URL
-      final apiUrl = '$baseUrl/api/submit_feedback.php';
-      
-      print('Sending feedback to: $apiUrl'); // Debug log
-      
+      final apiUrl = ApiConfig.feedback;
+      if (apiUrl == null) throw Exception('API_BASE_URL is not set in .env');
+      final idToken = await _currentUser!.getIdToken();
+
       final response = await http.post(
-        Uri.parse(apiUrl),
+        apiUrl,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Access-Control-Allow-Origin': '*',
+          'Authorization': 'Bearer $idToken',
         },
         body: json.encode({
-          'user_id': _currentUser!.uid, 
           'user_name': _userData!['name'] ?? _currentUser!.displayName ?? 'Anonymous User', 
           'user_email': _userData!['email'] ?? _currentUser!.email ?? '', 
           'user_phone': _userData!['phoneNumber'] ?? _currentUser!.phoneNumber ?? '', 
@@ -170,7 +167,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           'mood': moodLabel,
           'rating': ratingFromMood,
           'message': _feedbackController.text.trim(),
-          'timestamp': DateTime.now().toIso8601String(),
         }),
       ).timeout(
         const Duration(seconds: 30),
@@ -179,9 +175,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         },
       );
 
-      print('Response status: ${response.statusCode}'); // Debug log
-      print('Response body: ${response.body}'); // Debug log
-
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
         
@@ -189,6 +182,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           _showSnackBar('Thank you for your feedback!', isError: false);
           
           // Clear form
+          if (!mounted) return;
           _feedbackController.clear();
           setState(() {
             _mood = 0;
@@ -207,7 +201,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       }
 
     } catch (e) {
-      print('Feedback error: $e'); // Debug log
+      debugPrint('Feedback error: $e');
       _showSnackBar('Failed to send feedback: ${e.toString()}', isError: true);
     } finally {
       if (mounted) {
@@ -303,22 +297,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         centerTitle: false,
-        // Debug info in app bar (remove in production)
-        actions: [
-          if (dotenv.env['DEBUG_MODE'] == 'true')
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(
-                child: Text(
-                  'API: ${Uri.parse(baseUrl).host}',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
       backgroundColor: background,
       body: SafeArea(
@@ -377,7 +355,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           // User Avatar
           CircleAvatar(
             radius: 24,
-            backgroundColor: const Color(0xFF6C63FF).withOpacity(0.2),
+            backgroundColor: const Color(0xFF6C63FF).withValues(alpha: 0.2),
             child: _userData!['profileImageUrl'] != null
                 ? ClipOval(
                     child: Image.network(
@@ -416,7 +394,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   Text(
                     _userData!['email'],
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 12,
                     ),
                   ),
@@ -427,7 +405,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.2),
+              color: Colors.green.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -472,7 +450,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF6C63FF).withOpacity(0.2),
+              color: const Color(0xFF6C63FF).withValues(alpha: 0.2),
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFF6C63FF), width: 2),
             ),
@@ -497,7 +475,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             "Help us improve SecureSense by sharing your thoughts",
             style: TextStyle(
               fontSize: 16,
-              color: Colors.white.withOpacity(0.7),
+              color: Colors.white.withValues(alpha: 0.7),
             ),
             textAlign: TextAlign.center,
           ),
@@ -589,7 +567,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: moodColor.withOpacity(0.2),
+              color: moodColor.withValues(alpha: 0.2),
               shape: BoxShape.circle,
               border: Border.all(color: moodColor, width: 3),
             ),
@@ -621,7 +599,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             children: List.generate(5, (index) {
               return Icon(
                 Icons.star,
-                color: index < ratingFromMood ? Colors.amber : Colors.grey.withOpacity(0.3),
+                color: index < ratingFromMood ? Colors.amber : Colors.grey.withValues(alpha: 0.3),
                 size: 24,
               );
             }),
@@ -638,7 +616,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               activeTrackColor: moodColor,
               inactiveTrackColor: Colors.white24,
               thumbColor: moodColor,
-              overlayColor: moodColor.withOpacity(0.2),
+              overlayColor: moodColor.withValues(alpha: 0.2),
             ),
             child: Slider(
               value: _mood,
@@ -697,7 +675,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: background.withOpacity(0.5),
+              color: background.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white12),
             ),
@@ -737,12 +715,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         onPressed: _isSending ? null : _sendFeedback,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF6C63FF),
-          disabledBackgroundColor: Colors.grey.withOpacity(0.3),
+          disabledBackgroundColor: Colors.grey.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           elevation: 8,
-          shadowColor: const Color(0xFF6C63FF).withOpacity(0.3),
+          shadowColor: const Color(0xFF6C63FF).withValues(alpha: 0.3),
         ),
         child: _isSending
             ? Row(
@@ -760,7 +738,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   Text(
                     "Sending...",
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: Colors.white.withValues(alpha: 0.8),
                       fontWeight: FontWeight.w600,
                       fontSize: 16,
                     ),
@@ -798,8 +776,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected 
-              ? const Color(0xFF6C63FF).withOpacity(0.2)
-              : Colors.white.withOpacity(0.05),
+              ? const Color(0xFF6C63FF).withValues(alpha: 0.2)
+              : Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected 

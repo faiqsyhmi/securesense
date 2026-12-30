@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
-import '../../services/csv_loader.dart';
+import '../../services/crime_data_api.dart';
 import '../../model/crime_record.dart';
 
 enum ChartType {
@@ -17,8 +17,10 @@ enum ChartType {
 }
 
 class CrimeTrendScreen extends StatefulWidget {
+  const CrimeTrendScreen({super.key});
+
   @override
-  _CrimeTrendScreenState createState() => _CrimeTrendScreenState();
+  State<CrimeTrendScreen> createState() => _CrimeTrendScreenState();
 }
 
 class _CrimeTrendScreenState extends State<CrimeTrendScreen>
@@ -31,7 +33,7 @@ class _CrimeTrendScreenState extends State<CrimeTrendScreen>
   @override
   void initState() {
     super.initState();
-    _crimeDataFuture = ApiLoader.loadCrimeData();
+    _crimeDataFuture = CrimeDataApi.load();
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 1200),
       vsync: this,
@@ -88,7 +90,7 @@ List<BarChartGroupData> _processBarData(List<CrimeRecord> records) {
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
             toY: groupedData.values.reduce((a, b) => a > b ? a : b).toDouble(),
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.grey.withValues(alpha: 0.1),
           ),
         ),
       ],
@@ -141,9 +143,9 @@ List<PieChartSectionData> _processPieData(List<CrimeRecord> records) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [
@@ -200,11 +202,11 @@ List<PieChartSectionData> _processPieData(List<CrimeRecord> records) {
                   border: Border.all(
                     color: isSelected 
                         ? Theme.of(context).primaryColor 
-                        : Colors.grey.withOpacity(0.3),
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                   boxShadow: isSelected ? [
                     BoxShadow(
-                      color: Theme.of(context).primaryColor.withOpacity(0.3),
+                      color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -257,13 +259,13 @@ Widget _buildLineChart(List<FlSpot> spots) {
           horizontalInterval: horizontalInterval,
           getDrawingHorizontalLine: (value) {
             return FlLine(
-              color: Colors.grey.withOpacity(0.2),
+              color: Colors.grey.withValues(alpha: 0.2),
               strokeWidth: 1,
             );
           },
           getDrawingVerticalLine: (value) {
             return FlLine(
-              color: Colors.grey.withOpacity(0.1),
+              color: Colors.grey.withValues(alpha: 0.1),
               strokeWidth: 1,
             );
           },
@@ -331,8 +333,8 @@ Widget _buildLineChart(List<FlSpot> spots) {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Theme.of(context).primaryColor.withOpacity(0.3),
-                  Theme.of(context).primaryColor.withOpacity(0.05),
+                  Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                  Theme.of(context).primaryColor.withValues(alpha: 0.05),
                 ],
               ),
             ),
@@ -486,7 +488,7 @@ Widget _buildBarChart(List<CrimeRecord> records) {
           horizontalInterval: maxY / 5,
           getDrawingHorizontalLine: (value) {
             return FlLine(
-              color: Colors.grey.withOpacity(0.2),
+              color: Colors.grey.withValues(alpha: 0.2),
               strokeWidth: 1,
             );
           },
@@ -594,7 +596,7 @@ Widget _buildPieChart(List<CrimeRecord> records) {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -720,7 +722,7 @@ Widget _buildPieChart(List<CrimeRecord> records) {
           ElevatedButton.icon(
             onPressed: () {
               setState(() {
-                _crimeDataFuture = ApiLoader.loadCrimeData();
+                _crimeDataFuture = CrimeDataApi.load();
               });
             },
             icon: const Icon(Icons.refresh_rounded),

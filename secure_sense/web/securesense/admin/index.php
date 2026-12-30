@@ -1,67 +1,59 @@
 <?php
-require_once '../db.php';
-session_start();
+require_once __DIR__ . '/auth.php';
 
-// Enhanced error reporting for debugging
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-// Security headers
-header("X-Frame-Options: DENY");
-header("X-Content-Type-Options: nosniff");
-header("X-XSS-Protection: 1; mode=block");
-header("Referrer-Policy: strict-origin-when-cross-origin");
-
-// Redirect if already logged in
 if (isset($_SESSION['admin_logged_in'])) {
     header('Location: dashboard.php');
     exit;
 }
 
-$error = '';
+const MAX_LOGIN_ATTEMPTS = 5; // per IP address in 15 minutes
+// Shipped as the default admin password by earlier versions, so it is public.
+const LEAKED_DEFAULT_PASSWORD = 'SecureSense@123';
+
+$error = isset($_GET['timeout']) ? 'Your session timed out. Please log in again.' : '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    
-    if (empty($username) || empty($password)) {
-        $error = "Please enter both username and password";
-    } else {
-        try {
-            $conn = getDbConnection();
-            
-            // Debug connection
-            if (!$conn) {
-                throw new Exception("Failed to connect to database");
-            }
-            
-            $stmt = $conn->prepare("SELECT id, password_hash FROM admins WHERE username = ?");
-            if (!$stmt) {
-                throw new Exception("Prepare failed: " . implode(" ", $conn->errorInfo()));
-            }
-            
+    requireCsrf();
+    $username = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $ip = $_SERVER['REMOTE_ADDR'];
+
+    try {
+        $conn = getDbConnection();
+        $stmt = $conn->prepare('SELECT COUNT(*) FROM login_attempts
+            WHERE ip_address = ? AND attempted_at > NOW() - INTERVAL 15 MINUTE');
+        $stmt->execute([$ip]);
+
+        if ($stmt->fetchColumn() >= MAX_LOGIN_ATTEMPTS) {
+            http_response_code(429);
+            $error = 'Too many failed attempts. Try again in 15 minutes.';
+        } else {
+            $stmt = $conn->prepare('SELECT id, password_hash FROM admins WHERE username = ?');
             $stmt->execute([$username]);
             $admin = $stmt->fetch();
-            
-            if ($admin && password_verify($password, $admin['password_hash'])) {
+
+            if (!$admin || !password_verify($password, $admin['password_hash'])) {
+                $conn->prepare('INSERT INTO login_attempts (ip_address) VALUES (?)')->execute([$ip]);
+                $error = 'Invalid credentials';
+            } elseif ($password === LEAKED_DEFAULT_PASSWORD) {
+                $error = 'The default password is public and no longer accepted. '
+                    . 'Run "php database/setup.php" on the server to set a new one.';
+            } else {
+                $conn->prepare('DELETE FROM login_attempts WHERE ip_address = ?')->execute([$ip]);
                 session_regenerate_id(true);
-                $_SESSION['admin_logged_in'] = true;
-                $_SESSION['admin_id'] = $admin['id'];
-                $_SESSION['ip_address'] = $_SERVER['REMOTE_ADDR'];
-                $_SESSION['user_agent'] = $_SERVER['HTTP_USER_AGENT'];
-                $_SESSION['last_activity'] = time();
+                $_SESSION = [
+                    'admin_logged_in' => true,
+                    'admin_id'        => $admin['id'],
+                    'ip_address'      => $ip,
+                    'user_agent'      => $_SERVER['HTTP_USER_AGENT'] ?? '',
+                    'last_activity'   => time(),
+                ];
                 header('Location: dashboard.php');
                 exit;
-            } else {
-                $error = "Invalid credentials";
-                sleep(1); // Basic brute force protection
             }
-        } catch(PDOException $e) {
-            error_log("Login error: ".$e->getMessage());
-            $error = "Database error: " . $e->getMessage(); // Show actual error for debugging
-        } catch(Exception $e) {
-            error_log("System error: ".$e->getMessage());
-            $error = $e->getMessage();
         }
+    } catch (PDOException $e) {
+        error_log('Login error: ' . $e->getMessage());
+        $error = 'Database unavailable. If this is a new install, run "php database/setup.php" on the server.';
     }
 }
 ?>
@@ -147,14 +139,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin: 0 auto 1.5rem auto;
             height: 60px;
         }
-        .debug-info {
-            font-size: 0.8rem;
-            color: #999;
-            margin-top: 1rem;
-            padding: 0.5rem;
-            background: rgba(0,0,0,0.2);
-            border-radius: 4px;
-        }
     </style>
 </head>
 <body>
@@ -164,25 +148,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if (!empty($error)): ?>
             <div class="error"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
-        <form method="POST" action="">
+        <form method="POST" action=""><?= csrfField() ?>
             <input type="text" name="username" placeholder="Username" required />
             <input type="password" name="password" placeholder="Password" required />
             <input type="submit" value="Login" />
         </form>
-        
-        <?php if (isset($_GET['debug'])): ?>
-            <div class="debug-info">
-                <?php
-                try {
-                    $testConn = getDbConnection();
-                    echo "Database connection successful!<br>";
-                    echo "MySQL server version: " . $testConn->getAttribute(PDO::ATTR_SERVER_VERSION);
-                } catch(PDOException $e) {
-                    echo "Connection failed: " . $e->getMessage();
-                }
-                ?>
-            </div>
-        <?php endif; ?>
     </div>
 </body>
 </html>

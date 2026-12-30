@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../model/crime_record.dart';
-import '../../services/csv_loader.dart';
+import '../../services/crime_data_api.dart';
 
 class CrimeListScreen extends StatefulWidget {
   const CrimeListScreen({super.key});
@@ -27,7 +27,8 @@ class _CrimeListScreenState extends State<CrimeListScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final records = await ApiLoader.loadCrimeData();
+      final records = await CrimeDataApi.load();
+      if (!mounted) return;
       setState(() {
         _allRecords = records;
         _filteredRecords = records;
@@ -37,6 +38,7 @@ class _CrimeListScreenState extends State<CrimeListScreen> {
         _selectedType = null;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
       _showErrorSnackbar('Failed to load data: ${e.toString()}');
     }

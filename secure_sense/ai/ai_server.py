@@ -1,60 +1,49 @@
-from flask import Flask, request, jsonify
-import numpy as np
-import joblib
+"""HTTP inference for the depth-camera posture model (see train_model.py).
+
+The mobile app does not use this server.
+
+    POST /predict {"features": [8 numbers, in train_model.FEATURES order]}
+    -> {"is_fall": bool, "confidence": probability of lying on the ground, 0-1}
+"""
 import logging
+import math
+import os
+
+import joblib
+import pandas as pd
+from flask import Flask, jsonify, request
+
+from train_model import FEATURES, HERE
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 logging.basicConfig(level=logging.INFO)
 
-try:
-    model = joblib.load('fall_detection_model.pkl')
-    logging.info("Model loaded successfully")
-except Exception as e:
-    logging.error(f"Model loading failed: {e}")
-    raise
+model = joblib.load(HERE / "fall_detection_model.pkl")
 
-@app.route('/predict', methods=['POST'])
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+@app.post("/predict")
 def predict():
-    try:
-        data = request.get_json()
-        
-        # Add range validation
-        features = data['features']
-        for val in features:
-            if not isinstance(val, (int, float)):
-                return jsonify({'error': 'All features must be numbers'}), 400
-            if abs(val) > 20:  # Assuming reasonable sensor ranges
-                return jsonify({'error': 'Feature value out of expected range'}), 400
-            
-        features = data['features']
-        
-        if len(features) != 8:
-            logging.warning(f"Expected 8 features, got {len(features)}")
-            return jsonify({
-                'error': 'Expected exactly 8 features',
-                'received': len(features),
-                'expected': 8
-            }), 400
-            
-        features_array = np.array(features).reshape(1, -1)
-        prediction = model.predict(features_array)
-        confidence = model.decision_function(features_array)
-        
-        response = {
-            'is_fall': bool(prediction[0] == -1),
-            'confidence': float(abs(confidence[0]))
-        }
-        
-        logging.info(f"Prediction result: {response}")
-        return jsonify(response)
-        
-    except Exception as e:
-        logging.error(f"Prediction error: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+    data = request.get_json(silent=True)
+    features = data.get("features") if isinstance(data, dict) else None
+    if not isinstance(features, list) or len(features) != len(FEATURES):
+        return jsonify(error=f"'features' must be a list of {len(FEATURES)} numbers", order=FEATURES), 400
+    if not all(is_number(v) for v in features):
+        return jsonify(error="All features must be finite numbers"), 400
 
-@app.route('/health', methods=['GET'])
-def health_check():
-    return jsonify({'status': 'healthy'}), 200
+    probability = float(model.predict_proba(pd.DataFrame([features], columns=FEATURES))[0, 1])
+    return jsonify(is_fall=probability >= 0.5, confidence=probability)
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=False)
+
+@app.get("/health")
+def health():
+    return jsonify(status="healthy")
+
+
+if __name__ == "__main__":
+    # Local only by default; set HOST=0.0.0.0 to expose it on the network.
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "5000")))

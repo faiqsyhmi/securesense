@@ -1,26 +1,7 @@
 <?php
-// filepath: e:\Projects\flutter\secure_sense\web\securesense\admin\user-management.php
-require_once '../db.php';
-session_start();
-
-// Security checks
-if (
-    !isset($_SESSION['admin_logged_in']) ||
-    $_SESSION['ip_address'] !== $_SERVER['REMOTE_ADDR'] ||
-    $_SESSION['user_agent'] !== $_SERVER['HTTP_USER_AGENT']
-) {
-    session_destroy();
-    header('Location: index.php');
-    exit;
-}
-
-// Session timeout (30 minutes)
-if (time() - $_SESSION['last_activity'] > 1800) {
-    session_destroy();
-    header('Location: index.php?timeout=1');
-    exit;
-}
-$_SESSION['last_activity'] = time();
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../firebase.php';
+requireAdmin();
 
 // Handle user actions
 $message = '';
@@ -30,9 +11,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Add Firebase sync functionality
     if (isset($_POST['sync_firebase'])) {
         try {
-            $syncResult = syncFromFirebase();
-            $message = "Firebase sync completed! " . $syncResult['synced'] . " users synced successfully.";
-        } catch (Exception $e) {
+            $syncResult = syncUsersFromFirestore(getDbConnection());
+            $message = "Firebase sync completed: {$syncResult['synced']} of {$syncResult['total']} users synced.";
+        } catch (PDOException $e) {
+            error_log("Firebase sync error: " . $e->getMessage());
+            $error = "Firebase sync failed: database error";
+        } catch (RuntimeException $e) {
+            error_log("Firebase sync error: " . $e->getMessage());
             $error = "Firebase sync failed: " . $e->getMessage();
         }
     }
@@ -52,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (isset($_POST['toggle_status'])) {
         $userId = $_POST['user_id'];
-        $newStatus = $_POST['new_status'];
+        $newStatus = ($_POST['new_status'] ?? '') === '1' ? 1 : 0;
         try {
             $conn = getDbConnection();
             $stmt = $conn->prepare("UPDATE users SET is_active = ? WHERE id = ?");
@@ -65,174 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Add Firebase sync function
-
-function syncFromFirebase()
-{
-    // Firebase configuration
-    $firebaseConfig = [
-        'apiKey' => 'AIzaSyDv4biy_nPm2e_iCi4fKKa3tolEvsL68vE',
-        'projectId' => 'sense-a3db3'
-    ];
-
-    $conn = getDbConnection();
-    $syncedCount = 0;
-    $errorCount = 0;
-
-    try {
-        // Debug: Log the URL being called
-        $url = "https://firestore.googleapis.com/v1/projects/{$firebaseConfig['projectId']}/databases/(default)/documents/users?key={$firebaseConfig['apiKey']}";
-        error_log("Firebase URL: " . $url);
-
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPGET => true,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json']
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
-        curl_close($ch);
-
-        // Debug: Log the response
-        error_log("Firebase HTTP Code: " . $httpCode);
-        error_log("Firebase Response: " . substr($response, 0, 1000)); // First 1000 chars
-
-        if ($curlError) {
-            throw new Exception("CURL Error: $curlError");
-        }
-
-        if ($httpCode !== 200) {
-            throw new Exception("Firebase API Error: HTTP $httpCode - $response");
-        }
-
-        $data = json_decode($response, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new Exception("Invalid JSON response from Firebase");
-        }
-
-        // Debug: Check what we received
-        error_log("Firebase response decoded: " . print_r($data, true));
-
-        if (isset($data['error'])) {
-            throw new Exception("Firebase Error: " . ($data['error']['message'] ?? 'Unknown error'));
-        }
-
-        // Check if documents exist
-        if (!isset($data['documents'])) {
-            error_log("No 'documents' key found in Firebase response");
-            throw new Exception("No users collection found in Firebase. Please check your Firestore database.");
-        }
-
-        if (empty($data['documents'])) {
-            error_log("Documents array is empty");
-            throw new Exception("Users collection exists but is empty in Firebase.");
-        }
-
-        error_log("Found " . count($data['documents']) . " documents in Firebase");
-
-        foreach ($data['documents'] as $doc) {
-            try {
-                $uid = basename($doc['name']);
-                $fields = $doc['fields'] ?? [];
-
-                error_log("Processing user: " . $uid);
-                error_log("User fields: " . print_r($fields, true));
-
-                // Extract user data from Firestore format
-                $name = $fields['name']['stringValue'] ?? 'Unknown User';
-                $email = $fields['email']['stringValue'] ?? null;
-                $phone = $fields['phoneNumber']['stringValue'] ?? null;
-                $profileImage = $fields['profileImageUrl']['stringValue'] ?? null;
-                $accountStatus = $fields['accountStatus']['stringValue'] ?? 'active';
-
-                // Handle emergency contacts if they exist
-                $emergencyContacts = null;
-                if (isset($fields['emergencyContacts']['arrayValue']['values'])) {
-                    $contacts = [];
-                    foreach ($fields['emergencyContacts']['arrayValue']['values'] as $contact) {
-                        if (isset($contact['mapValue']['fields'])) {
-                            $contactData = [];
-                            foreach ($contact['mapValue']['fields'] as $key => $value) {
-                                $contactData[$key] = $value['stringValue'] ?? '';
-                            }
-                            $contacts[] = $contactData;
-                        }
-                    }
-                    $emergencyContacts = json_encode($contacts);
-                }
-
-                // Insert/update user in database
-                $stmt = $conn->prepare("
-                    INSERT INTO users (
-                        uid, name, email, phone_number, account_status, is_active, 
-                        created_at, updated_at, profile_image_url, emergency_contacts, last_sync_at
-                    )
-                    VALUES (?, ?, ?, ?, ?, 1, NOW(), NOW(), ?, ?, NOW())
-                    ON DUPLICATE KEY UPDATE
-                        name = VALUES(name),
-                        email = VALUES(email),
-                        phone_number = VALUES(phone_number),
-                        account_status = VALUES(account_status),
-                        updated_at = VALUES(updated_at),
-                        profile_image_url = VALUES(profile_image_url),
-                        emergency_contacts = VALUES(emergency_contacts),
-                        last_sync_at = VALUES(last_sync_at)
-                ");
-
-                $stmt->execute([
-                    $uid,
-                    $name,
-                    $email,
-                    $phone,
-                    $accountStatus,
-                    $profileImage,
-                    $emergencyContacts
-                ]);
-
-                $syncedCount++;
-                error_log("Successfully synced user: " . $uid);
-
-            } catch (Exception $e) {
-                $errorCount++;
-                error_log("Error syncing user $uid: " . $e->getMessage());
-            }
-        }
-
-        // Log the sync operation
-        try {
-            $logStmt = $conn->prepare("
-                INSERT INTO sync_logs (sync_type, total_records, synced_records, error_records, sync_timestamp)
-                VALUES ('firebase_web_sync', ?, ?, ?, NOW())
-            ");
-            $logStmt->execute([count($data['documents'] ?? []), $syncedCount, $errorCount]);
-        } catch (Exception $e) {
-            error_log("Sync log error: " . $e->getMessage());
-        }
-
-        return [
-            'synced' => $syncedCount,
-            'errors' => $errorCount,
-            'total' => count($data['documents'] ?? [])
-        ];
-
-    } catch (Exception $e) {
-        error_log("Firebase sync error: " . $e->getMessage());
-        throw $e;
-    }
-}
-
 // Get filter parameters
 $search = $_GET['search'] ?? '';
 $statusFilter = $_GET['status'] ?? '';
-$sortBy = $_GET['sort'] ?? 'created_at';
-$sortOrder = $_GET['order'] ?? 'DESC';
+$sortBy = oneOf($_GET['sort'] ?? '', ['created_at', 'name', 'email', 'last_login_at'], 'created_at');
+$sortOrder = oneOf($_GET['order'] ?? '', ['ASC', 'DESC'], 'DESC');
 
 // Build query with filters
 $whereConditions = [];
@@ -316,7 +138,7 @@ try {
         <h1><i class="fas fa-users"></i> User Management</h1>
         <div class="header-actions">
             <!-- Add Firebase Sync Button -->
-            <form method="POST" style="display: inline;">
+            <form method="POST" style="display: inline;"><?= csrfField() ?>
                 <button type="submit" name="sync_firebase" class="action-btn firebase-btn"
                     title="Sync users from Firebase">
                     <i class="fab fa-google"></i> Sync Firebase
@@ -326,7 +148,7 @@ try {
             <a href="dashboard.php" class="secondary-btn">
                 <i class="fas fa-dashboard"></i> Dashboard
             </a>
-            <form action="logout.php" method="POST" style="display: inline;">
+            <form action="logout.php" method="POST" style="display: inline;"><?= csrfField() ?>
                 <button type="submit" class="logout-btn">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </button>
@@ -337,13 +159,13 @@ try {
     <main class="dashboard-content">
         <?php if (!empty($message)): ?>
             <div class="success-message">
-                <i class="fas fa-check-circle"></i> <?= $message ?>
+                <i class="fas fa-check-circle"></i> <?= e($message) ?>
             </div>
         <?php endif; ?>
 
         <?php if (!empty($error)): ?>
             <div class="error-message">
-                <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+                <i class="fas fa-exclamation-circle"></i> <?= e($error) ?>
             </div>
         <?php endif; ?>
 
@@ -474,7 +296,7 @@ try {
                                                     class="user-avatar">
                                             <?php else: ?>
                                                 <div class="user-avatar-placeholder">
-                                                    <?= strtoupper(substr($user['name'], 0, 1)) ?>
+                                                    <?= initial($user['name']) ?>
                                                 </div>
                                             <?php endif; ?>
                                             <span><?= htmlspecialchars($user['name']) ?></span>
@@ -499,7 +321,7 @@ try {
                                     <td>
                                         <div class="action-buttons">
                                             <!-- Toggle Status -->
-                                            <form method="POST" style="display: inline;">
+                                            <form method="POST" style="display: inline;"><?= csrfField() ?>
                                                 <input type="hidden" name="user_id" value="<?= $user['id'] ?>">
                                                 <input type="hidden" name="new_status"
                                                     value="<?= $user['is_active'] ? 0 : 1 ?>">
@@ -512,14 +334,15 @@ try {
 
                                             <!-- View Details -->
                                             <button type="button" class="btn-small btn-info"
-                                                onclick="viewUserDetails('<?= htmlspecialchars(json_encode($user)) ?>')"
+                                                data-user="<?= e(json_encode($user)) ?>"
+                                                onclick="viewUserDetails(this.dataset.user)"
                                                 title="View Details">
                                                 <i class="fas fa-eye"></i>
                                             </button>
 
                                             <!-- Delete -->
                                             <form method="POST" style="display: inline;"
-                                                onsubmit="return confirm('Are you sure you want to delete this user?')">
+                                                onsubmit="return confirm('Are you sure you want to delete this user?')"><?= csrfField() ?>
                                                 <input type="hidden" name="user_id" value="<?= $user['id'] ?>">
                                                 <button type="submit" name="delete_user" class="btn-small btn-danger"
                                                     title="Delete">
@@ -1036,25 +859,31 @@ try {
 
         function viewUserDetails(userDataJson) {
             const user = JSON.parse(userDataJson);
+            // User-controlled values must be escaped before going into innerHTML.
+            const esc = (value) => {
+                const div = document.createElement('div');
+                div.textContent = value;
+                return div.innerHTML;
+            };
             const detailsHtml = `
                 <div class="user-detail-grid">
                     <div class="detail-item">
-                        <strong>UID:</strong> ${user.uid}
+                        <strong>UID:</strong> ${esc(user.uid)}
                     </div>
                     <div class="detail-item">
-                        <strong>Name:</strong> ${user.name}
+                        <strong>Name:</strong> ${esc(user.name)}
                     </div>
                     <div class="detail-item">
-                        <strong>Email:</strong> ${user.email || 'N/A'}
+                        <strong>Email:</strong> ${esc(user.email || 'N/A')}
                     </div>
                     <div class="detail-item">
-                        <strong>Phone:</strong> ${user.phone_number || 'N/A'}
+                        <strong>Phone:</strong> ${esc(user.phone_number || 'N/A')}
                     </div>
                     <div class="detail-item">
                         <strong>Status:</strong> ${user.is_active ? 'Active' : 'Inactive'}
                     </div>
                     <div class="detail-item">
-                        <strong>Account Status:</strong> ${user.account_status || 'N/A'}
+                        <strong>Account Status:</strong> ${esc(user.account_status || 'N/A')}
                     </div>
                     <div class="detail-item">
                         <strong>Created:</strong> ${user.created_at ? new Date(user.created_at).toLocaleString() : 'N/A'}
@@ -1068,7 +897,7 @@ try {
                     ${user.emergency_contacts ? `
                     <div class="detail-item full-width">
                         <strong>Emergency Contacts:</strong>
-                        <pre>${JSON.stringify(JSON.parse(user.emergency_contacts), null, 2)}</pre>
+                        <pre>${esc(JSON.stringify(JSON.parse(user.emergency_contacts), null, 2))}</pre>
                     </div>
                     ` : ''}
                 </div>

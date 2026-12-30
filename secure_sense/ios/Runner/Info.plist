@@ -22,6 +22,14 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is sent with SOS alerts and shared with friends you choose.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Motion data is used on this device to detect falls.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used to take your profile picture.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photos are used to choose your profile picture.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

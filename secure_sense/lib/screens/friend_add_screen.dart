@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -58,7 +59,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.05),
+                  fillColor: Colors.white.withValues(alpha: 0.05),
                 ),
                 style: const TextStyle(color: Colors.white),
                 keyboardType: TextInputType.emailAddress,
@@ -66,7 +67,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter an email address';
                   }
-                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                       .hasMatch(value)) {
                     return 'Please enter a valid email';
                   }
@@ -108,7 +109,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final email = _emailController.text.trim();
+      final email = _emailController.text.trim().toLowerCase();
 
       // Check if user exists
       final userQuery = await FirebaseFirestore.instance
@@ -191,6 +192,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
       await batch.commit();
 
       // Send notification to the friend
+      final me = FirebaseAuth.instance.currentUser;
       await FirebaseFirestore.instance
           .collection('users')
           .doc(friendId)
@@ -198,7 +200,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
           .add({
         'type': 'friend_added',
         'message':
-            'You have been added as a friend by ${friendDoc.data()['email'] ?? 'someone'}.',
+            '${me?.displayName ?? me?.email ?? me?.phoneNumber ?? 'Someone'} added you as a friend.',
         'fromUserId': widget.userId,
         'timestamp': FieldValue.serverTimestamp(),
         'read': false,

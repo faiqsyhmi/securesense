@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,7 +51,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final Color _darkColor = const Color(0xFF1A1A2E);
 
   /// Checks if a deactivated account exists and prompts for reactivation.
-  Future<void> _checkAndReactivateAccount(String userId) async {
+  ///
+  /// Returns whether the user may continue into the app.
+  Future<bool> _checkAndReactivateAccount(String userId) async {
     try {
       final userDoc = await _firestore
           .collection('users')
@@ -64,19 +65,22 @@ class _AuthScreenState extends State<AuthScreen> {
           userDoc.data()?['accountStatus'] == 'deactivated') {
         final reactivate = await _showReactivationDialog();
         if (reactivate == true) {
-          await _reactivateAccount(userId);
+          return await _reactivateAccount(userId);
         } else {
           await _auth.signOut();
           _showStyledToast(
               'You can reactivate your account anytime by signing in again.');
+          return false;
         }
       }
+      return true;
     } on TimeoutException {
       _showToast('Connection timeout. Please check your internet and try again.');
     } catch (e) {
       debugPrint('Error checking account status: $e');
       _showToast('Error checking account status. Please try again.');
     }
+    return false;
   }
 
   /// Shows a dialog to confirm account reactivation.
@@ -89,7 +93,7 @@ class _AuthScreenState extends State<AuthScreen> {
         icon: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.green.withOpacity(0.1),
+            color: Colors.green.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: const Icon(Icons.refresh, color: Colors.green, size: 48),
@@ -119,7 +123,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   /// Reactivates a user's account.
-  Future<void> _reactivateAccount(String userId) async {
+  Future<bool> _reactivateAccount(String userId) async {
     setState(() => _isLoading = true);
     try {
       final batch = _firestore.batch();
@@ -133,6 +137,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
       await batch.commit().timeout(const Duration(seconds: 15));
       _showStyledToast('Account reactivated successfully! Welcome back!');
+      return true;
     } on TimeoutException {
       _showToast(
           'Reactivation timeout. Please try signing in again.');
@@ -142,6 +147,7 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+    return false;
   }
 
   /// Handles user creation or update in Firestore after a successful login.
@@ -155,7 +161,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
       if (!userDoc.exists) {
         // New user: create document
-        String? fcmToken = await FirebaseMessaging.instance.getToken();
         await userDocRef.set({
           'uid': user.uid,
           'name': user.displayName ?? 'User',
@@ -166,15 +171,9 @@ class _AuthScreenState extends State<AuthScreen> {
           'status': 'online',
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
-          'fcmToken': fcmToken,
         }, SetOptions(merge: true)).timeout(const Duration(seconds: 15));
       } else {
-        // Existing user: check for reactivation and update token
-        await _checkAndReactivateAccount(user.uid);
-        String? fcmToken = await FirebaseMessaging.instance.getToken();
-        if (fcmToken != null) {
-          await userDocRef.update({'fcmToken': fcmToken, 'updatedAt': FieldValue.serverTimestamp()});
-        }
+        if (!await _checkAndReactivateAccount(user.uid)) return;
       }
       _navigateToHome();
     } on TimeoutException {
@@ -431,7 +430,7 @@ class _AuthScreenState extends State<AuthScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: _primaryColor.withOpacity(0.2),
+                color: _primaryColor.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Image.asset('assets/icons/secure_sense_logo.png', width: 35),
@@ -442,7 +441,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         const SizedBox(height: 30),
         Text('Welcome Back', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white, height: 1.2)),
-        Text('Sign in to continue', style: TextStyle(fontSize: 16, color: Colors.white.withOpacity(0.7))),
+        Text('Sign in to continue', style: TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: 0.7))),
       ],
     );
   }
@@ -452,19 +451,19 @@ class _AuthScreenState extends State<AuthScreen> {
       key: const ValueKey('phone-input'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Mobile Number', style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.8), fontWeight: FontWeight.w500)),
+        Text('Mobile Number', style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
           child: Row(
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text('+6', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 16)),
+                child: Text('+6', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 16)),
               ),
               Expanded(
                 child: TextField(
@@ -474,7 +473,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
                   decoration: InputDecoration(
                     hintText: '0123456789',
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.4)),
+                    hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4)),
                     border: InputBorder.none,
                   ),
                 ),
@@ -505,7 +504,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Column(
       key: const ValueKey('otp-input'),
       children: [
-        Text('Verification Code', style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.8), fontWeight: FontWeight.w500)),
+        Text('Verification Code', style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         PinCodeTextField(
           appContext: context,
@@ -519,9 +518,9 @@ class _AuthScreenState extends State<AuthScreen> {
             borderRadius: BorderRadius.circular(8),
             fieldHeight: 50,
             fieldWidth: 45,
-            activeFillColor: Colors.white.withOpacity(0.05),
-            inactiveFillColor: Colors.white.withOpacity(0.05),
-            selectedFillColor: _primaryColor.withOpacity(0.2),
+            activeFillColor: Colors.white.withValues(alpha: 0.05),
+            inactiveFillColor: Colors.white.withValues(alpha: 0.05),
+            selectedFillColor: _primaryColor.withValues(alpha: 0.2),
             inactiveColor: Colors.transparent,
             selectedColor: _primaryColor,
             activeColor: _primaryColor,
@@ -563,12 +562,12 @@ class _AuthScreenState extends State<AuthScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Divider(color: Colors.white.withOpacity(0.1))),
+            Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text('or continue with', style: TextStyle(color: Colors.white.withOpacity(0.6))),
+              child: Text('or continue with', style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
             ),
-            Expanded(child: Divider(color: Colors.white.withOpacity(0.1))),
+            Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
           ],
         ),
         const SizedBox(height: 24),
@@ -580,7 +579,7 @@ class _AuthScreenState extends State<AuthScreen> {
             label: const Text("Google", style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
-              side: BorderSide(color: Colors.white.withOpacity(0.2)),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),
@@ -593,7 +592,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Text.rich(
       TextSpan(
         text: "By continuing, you agree to our ",
-        style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.6)),
+        style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.6)),
         children: [
           TextSpan(
             text: "Terms",
@@ -622,7 +621,7 @@ class _AuthScreenState extends State<AuthScreen> {
               gradient: RadialGradient(
                 center: Alignment.topRight,
                 radius: 1.5,
-                colors: [_primaryColor.withOpacity(0.15), Colors.transparent],
+                colors: [_primaryColor.withValues(alpha: 0.15), Colors.transparent],
                 stops: const [0.1, 0.8],
               ),
             ),
@@ -637,7 +636,7 @@ class _AuthScreenState extends State<AuthScreen> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: [_accentColor.withOpacity(0.15), Colors.transparent],
+                colors: [_accentColor.withValues(alpha: 0.15), Colors.transparent],
                 stops: const [0.1, 1.0],
               ),
             ),
